@@ -1,0 +1,38 @@
+{
+  "desktop_viewport": [
+    1280,
+    720
+  ],
+  "mobile_viewport": [
+    390,
+    844
+  ],
+  "page_horizontal_overflow": false,
+  "default_encoder_rows": 24,
+  "audio1k_encoder_rows": 6,
+  "original256_encoder_rows": 1,
+  "controller_rows": 8,
+  "embedded_figures": 7,
+  "checks_passed": [
+    "data tables populated",
+    "cohort/scope/family controls",
+    "model search and empty state",
+    "reset filters",
+    "student43 detail",
+    "CE1k mobile detail",
+    "Escape closes modal",
+    "figure zoom and horizontal pan",
+    "native-test scope warning",
+    "final paired confidence intervals",
+    "viewport override reset"
+  ],
+  "browser_transport": "http://127.0.0.1:8765",
+  "file_protocol_check": "Browser URL policy permits only http/https, so direct file:// opening was blocked. No bypass attempted; standalone structure was checked statically.",
+  "standalone_assets": "All CSS, JavaScript, registry data and figure images embedded; no external runtime dependencies.",
+  "local_run_inventory_check": {
+    "local_training_checkpoints": 31,
+    "registry_training_checkpoints": 31,
+    "missing": 0,
+    "unexpected": 0
+  }
+}

@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>SASRec и обновление представлений — путеводитель по экспериментам</title>
+  <style>
+    :root{--paper:#f5f8fc;--ink:#21324b;--muted:#5b6d84;--line:#dce4ef;--blue:#304e87;--teal:#007c83;--gold:#a56a13;--white:#fff;--soft:#eaf1f9;--radius:12px;--shadow:0 16px 48px #21324b10}
+    *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:32px}body{margin:0;background:var(--paper);color:var(--ink);font-family:"Avenir Next","Segoe UI",Arial,sans-serif;font-size:16px;line-height:1.65}a{color:var(--blue);text-underline-offset:3px}a:hover{color:var(--teal)}button,input,select{font:inherit}button,a,input,select,summary{touch-action:manipulation}button{cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--teal);outline-offset:3px}h1,h2,h3,h4{font-weight:650;line-height:1.2;letter-spacing:-.025em}h1{font-size:clamp(2.4rem,4.4vw,4.3rem);margin:.5em 0;max-width:17ch}h2{font-size:clamp(1.8rem,2.7vw,2.7rem);margin:0 0 20px;max-width:26ch}h3{font-size:1.3rem;margin:30px 0 12px}p{max-width:76ch;margin:0 0 18px}small,.small{font-size:.86rem;color:var(--muted)}strong{font-weight:650}code,.mono{font-family:"SFMono-Regular",Consolas,monospace;font-size:.85em}code{background:var(--soft);padding:.16em .35em;border-radius:4px;overflow-wrap:anywhere}ul,ol{padding-left:1.3em;max-width:77ch}li{padding:3px 0}::selection{background:#bce2e3}button{border:1px solid var(--line);color:var(--blue);background:var(--white);padding:9px 14px;border-radius:7px}button:hover{background:var(--soft)}button.primary{background:var(--blue);color:white;border-color:var(--blue)}.skip{position:fixed;top:-70px;left:16px;z-index:8;background:white;padding:12px}.skip:focus{top:12px}
+    .sidebar{width:250px;position:fixed;inset:0 auto 0 0;background:#eef3fa;border-right:1px solid var(--line);padding:32px 23px;overflow:auto;z-index:2}.brand{display:block;font-size:1.13rem;font-weight:650;text-decoration:none;line-height:1.3;margin-bottom:9px}.brand span{color:var(--teal)}.sidebar .small{line-height:1.5}.sidebar nav{display:flex;flex-direction:column;gap:4px;margin:30px 0}.sidebar nav a{font-size:.92rem;text-decoration:none;padding:8px 10px;border-left:2px solid transparent;color:var(--muted);line-height:1.35}.sidebar nav a.active{border-color:var(--teal);background:white;color:var(--ink);border-radius:0 5px 5px 0}.sidebar nav a:hover{color:var(--blue);background:#fff8}.sidebar footer{padding:18px 10px;border-top:1px solid var(--line);font-size:.8rem;color:var(--muted)}main{margin-left:250px;max-width:1450px;padding:42px clamp(25px,4vw,68px) 80px}.hero{padding:18px 0 45px;border-bottom:1px solid var(--line)}.eyebrow{font-size:.88rem;font-weight:600;color:var(--teal);letter-spacing:.01em}.lead{font-size:1.18rem;max-width:62ch;color:var(--muted);line-height:1.65}.intro-links{display:flex;gap:12px;flex-wrap:wrap;margin:26px 0}.intro-links a{padding:10px 17px;text-decoration:none;border:1px solid var(--line);border-radius:7px;background:white}.intro-links a:first-child{background:var(--blue);color:white}.scope-line{font-size:.85rem;color:var(--muted);margin:22px 0}.scope-line span{white-space:nowrap;margin-right:18px}.chapter{padding:58px 0;border-bottom:1px solid var(--line);scroll-margin-top:18px}.chapter-label{display:flex;align-items:center;gap:12px;margin-bottom:13px;font-size:.88rem;color:var(--teal)}.chapter-label:after{content:"";height:1px;background:var(--line);width:48px}.two{display:grid;grid-template-columns:1fr 1fr;gap:26px}.note{border-left:3px solid var(--teal);padding:15px 20px;background:#e9f3f5;border-radius:0 8px 8px 0;margin:24px 0;max-width:88ch}.note.warn{border-color:var(--gold);background:#faf2e4}.note p:last-child{margin:0}.findings{list-style:none;padding:0;margin:22px 0}.findings li{padding:15px 0 15px 33px;border-bottom:1px solid var(--line);position:relative}.findings li:before{content:"→";position:absolute;left:0;color:var(--teal)}.findings strong{display:block}.pill{font-size:.78rem;display:inline-block;padding:3px 9px;border-radius:20px;background:var(--soft);color:var(--blue);line-height:1.45;white-space:nowrap}.pill.teal{background:#dff0ef;color:#006c70}.muted{color:var(--muted)}.source{font-size:.82rem;color:var(--muted);margin-top:12px;overflow-wrap:anywhere}.source a{color:var(--muted)}.source a:hover{color:var(--blue)}
+    .story{padding:28px;background:var(--white);border:1px solid var(--line);border-radius:var(--radius);margin:30px 0 10px;box-shadow:var(--shadow)}.event-track{display:flex;align-items:stretch;gap:10px;margin:20px 0;flex-wrap:wrap}.event{flex:1;min-width:88px;background:var(--soft);border-top:3px solid #9cb1d2;border-radius:6px;padding:13px 12px;font-size:.91rem}.event strong{display:block;margin-bottom:5px}.event.target{border-color:var(--teal);background:#e4f2f0}.arrow{align-self:center;color:var(--muted)}.example-result{display:flex;gap:12px;flex-wrap:wrap;align-items:center}.example-result b{background:var(--blue);color:white;padding:8px 14px;border-radius:6px;font-size:.9rem}.timeline{display:grid;grid-template-columns:2.5fr 1fr 1.25fr 1fr 1fr;gap:5px;margin:25px 0 12px}.period{padding:19px 12px;border-radius:7px;background:#dfe8f5;font-size:.86rem;border-top:4px solid var(--blue)}.period strong{display:block;overflow-wrap:anywhere}.period:nth-child(3){background:#e2f1ee;border-color:var(--teal)}.period:nth-child(4){background:#f7ebd7;border-color:var(--gold)}.period:nth-child(5){background:#e7e5f5;border-color:#7565a0}.period span{display:block;color:var(--muted);margin-top:8px;font-size:.8rem}.flow{display:grid;grid-template-columns:1fr 1fr 1.25fr 1fr;gap:13px;margin:25px 0}.flow>div{border:1px solid var(--line);background:white;border-radius:8px;padding:18px;position:relative}.flow>div:not(:last-child):after{content:"→";position:absolute;right:-13px;top:38%;color:var(--teal);z-index:1}.flow strong{display:block;font-size:.94rem}.flow span{font-size:.82rem;color:var(--muted)}.formula{font-family:"SFMono-Regular",Consolas,monospace;font-size:.86rem;padding:18px 20px;background:#eaf0f8;border-radius:8px;overflow:auto;margin:16px 0 22px;line-height:1.8}.table-wrap{width:100%;overflow:auto;background:white;border:1px solid var(--line);border-radius:9px;margin:20px 0}table{width:100%;border-collapse:collapse;font-size:.9rem;text-align:left}th{font-size:.8rem;color:var(--muted);font-weight:600;background:#f0f4f9}th,td{padding:12px 15px;border-bottom:1px solid var(--line);vertical-align:top}tbody tr:last-child td{border-bottom:0}.num{font-variant-numeric:tabular-nums;white-space:nowrap}td code{font-size:.8rem}.table-wrap caption{text-align:left;padding:14px 15px;border-bottom:1px solid var(--line);font-size:.84rem;color:var(--muted)}figure{margin:28px 0;background:white;padding:18px;border:1px solid var(--line);border-radius:var(--radius)}figure img{display:block;width:100%;height:auto;border-radius:4px}figcaption{padding:14px 12px 2px;font-size:.88rem;line-height:1.6;color:var(--muted);max-width:94ch}figcaption strong{color:var(--ink)}details{border-bottom:1px solid var(--line);margin:10px 0;padding:8px 0}summary{cursor:pointer;font-weight:600;padding:10px 0;color:var(--blue)}details>div{padding:10px 0 20px}details p{font-size:.94rem}.filterbar{display:flex;flex-wrap:wrap;gap:14px;background:#eaf0f8;border:1px solid var(--line);padding:18px;border-radius:9px;margin:23px 0 12px}.filterbar label{display:flex;flex-direction:column;gap:5px;font-size:.8rem;font-weight:600;color:var(--muted);flex:1;min-width:125px}.filterbar input,.filterbar select{width:100%;padding:9px 10px;background:white;border:1px solid #bdcadd;border-radius:6px;color:var(--ink);font-size:.87rem;min-width:0}.filterbar .search{flex-basis:100%;min-width:200px}.registry-toolbar{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;margin:14px 0}.model-name{background:none;border:0;padding:0;text-align:left;font-weight:650;color:var(--blue);line-height:1.4;font-size:.91rem}.model-name:hover{text-decoration:underline;background:none}.model-id{font-size:.73rem;color:var(--muted);margin-top:4px}.registry table{min-width:850px}.registry td{padding:14px 13px}.registry .config-cell{font-size:.8rem;color:var(--muted);min-width:130px}.registry tbody tr:hover{background:#f6f9fe}.empty{padding:30px;color:var(--muted);text-align:center}.checks{counter-reset:check}.check{padding:24px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:42px 1fr;gap:14px}.check:before{counter-increment:check;content:counter(check,decimal-leading-zero);font-size:1.3rem;color:var(--teal);font-weight:600}.check h3{margin:0 0 10px}.check p{font-size:.95rem;margin-bottom:9px}.check:last-child{border:0}.glossary{display:grid;grid-template-columns:145px 1fr;gap:12px 20px;margin:20px 0}.glossary dt{font-weight:600;color:var(--blue)}.glossary dd{margin:0;max-width:65ch}.endnote{padding-top:35px;font-size:.84rem;color:var(--muted)}dialog{width:min(900px,calc(100% - 30px));max-height:90vh;padding:0;border:1px solid var(--line);border-radius:14px;color:var(--ink);box-shadow:0 24px 90px #14274844}dialog::backdrop{background:#172b4e88;backdrop-filter:blur(3px)}.dialog-head{display:flex;justify-content:space-between;gap:20px;padding:24px 28px;border-bottom:1px solid var(--line);background:var(--paper);position:sticky;top:0;z-index:1}.dialog-head h2{font-size:1.5rem;margin:0}.dialog-head button{padding:5px 12px;align-self:flex-start}.dialog-body{padding:26px 28px}.dialog-body h3{font-size:1.1rem}.config-list{display:grid;grid-template-columns:minmax(140px,1fr) 2fr;gap:9px 18px;font-size:.89rem}.config-list dt{color:var(--muted)}.config-list dd{margin:0;overflow-wrap:anywhere}.raw-config{white-space:pre-wrap;background:var(--paper);padding:18px;border-radius:8px;font-size:.77rem;max-height:350px;overflow:auto}.inline-bars{display:flex;align-items:center;gap:8px;margin:12px 0}.bar{height:8px;background:var(--blue);border-radius:4px;display:inline-block}.print-link{font-size:.8rem}.metric-note{color:var(--gold);font-size:.8rem}.download-row{display:flex;gap:10px;flex-wrap:wrap}
+    @media(min-width:1600px){main{margin-left:290px}.sidebar{width:290px;padding-left:34px}}
+    @media(max-width:1080px){.sidebar{width:210px;padding:26px 16px}main{margin-left:210px;padding:30px 24px 60px}.two{grid-template-columns:1fr}.flow{grid-template-columns:1fr 1fr}.flow>div:nth-child(2):after{display:none}.timeline{grid-template-columns:repeat(5,minmax(110px,1fr));overflow:auto}.period{padding:15px 10px}}
+    @media(max-width:740px){body{font-size:15px}.sidebar{position:static;width:auto;padding:20px;border-right:0;border-bottom:1px solid var(--line)}.brand{margin:0}.sidebar>.small,.sidebar footer{display:none}.sidebar nav{flex-direction:row;overflow:auto;gap:4px;margin:16px 0 0;padding-bottom:5px}.sidebar nav a{flex-shrink:0;padding:7px 10px;border-left:0;border-bottom:2px solid transparent;font-size:.81rem}.sidebar nav a.active{border-color:var(--teal);border-radius:5px}main{margin:0;padding:22px 20px 55px}.hero{padding:4px 0 30px}h1{font-size:2.5rem}.lead{font-size:1.04rem}.chapter{padding:38px 0}.story{padding:20px}.event-track{gap:7px}.event{min-width:70px;padding:10px;font-size:.79rem}.arrow{display:none}.flow{gap:12px}.flow>div{padding:14px}.flow strong{font-size:.86rem}figure{padding:5px;margin:22px 0}figcaption{font-size:.8rem;padding:12px}.glossary{grid-template-columns:100px 1fr;font-size:.9rem}.filterbar{padding:13px;gap:10px}.filterbar label{min-width:120px}.filterbar .search{min-width:100%;flex:1}.dialog-head,.dialog-body{padding:20px}.config-list{grid-template-columns:1fr 1.3fr}.check{grid-template-columns:30px 1fr;gap:10px}.check:before{font-size:1.1rem}.note{padding:14px 16px}.scope-line span{display:inline-block;margin:3px 14px 3px 0}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+    @media print{.sidebar,.filterbar,.registry-toolbar,.intro-links,.print-link,.download-row{display:none}main{margin:0;padding:0;max-width:none}body{background:white;font-size:10pt}h1{font-size:30pt}h2{font-size:22pt}.chapter{padding:25px 0;break-before:page}.hero{break-after:page}figure{break-inside:avoid}dialog{display:none}.table-wrap{overflow:visible}a{color:inherit}details>div{display:block}p,li{orphans:3;widows:3}}
+    .figure-zoom{display:block;margin:12px 10px 4px;font-size:.8rem;padding:7px 12px}#figure-dialog{width:min(1400px,96vw)}.figure-stage{overflow:auto;padding:12px}.figure-stage img{display:block;width:max(100%,1000px);height:auto}@media print{.figure-zoom{display:none}}
+  </style>
+</head>
+<body>
+<a class="skip" href="#main">К содержанию</a>
+<aside class="sidebar">
+  <a class="brand" href="#overview">Music RecSys<br><span>Путеводитель по моделям</span></a>
+  <p class="small">От последовательности треков<br>до политики обновления кэша.</p>
+  <nav aria-label="Разделы отчёта">
+    <a href="#overview" class="active">Что мы исследуем</a>
+    <a href="#data">Данные и target</a>
+    <a href="#split">Хронологический split</a>
+    <a href="#encoder">Что получает модель</a>
+    <a href="#training">Как обучаем</a>
+    <a href="#models">Все encoder-модели</a>
+    <a href="#mixtures">Длинная + короткая</a>
+    <a href="#distillation">Дистилляция</a>
+    <a href="#cache">Кэш и controller</a>
+    <a href="#resources">Скорость и память</a>
+    <a href="#checks">Восемь проверок</a>
+    <a href="#holdout">Финальный holdout</a>
+    <a href="#reference">Словарь и источники</a>
+  </nav>
+  <footer>Снимок экспериментов<br>16 ноября 2026<br><br>Локально · Apple M3 Pro<br>36 GiB · CPU / MPS</footer>
+</aside>
+<main id="main">
+  <header id="overview" class="hero">
+    <div class="eyebrow">Диплом · последовательные музыкальные рекомендации</div>
+    <h1>Как устроены наши модели</h1>
+    <p class="lead">Какие данные видит SASRec, что он предсказывает, чем отличаются запуски и за что мы платим при обновлении представления пользователя.</p>
+    <div class="intro-links"><a href="#models">Открыть реестр моделей</a><a href="#data">Разобраться с постановкой</a></div>
+    <div class="scope-line"><span>31 завершённый encoder-run</span><span>256 и 1 000 пользователей</span><span>BCE · CE · смеси · KD · controllers</span></div>
+    <div class="story">
+      <div class="eyebrow">Один запрос рекомендации</div>
+      <div class="event-track" aria-label="Пример предсказания следующего трека">
+        <div class="event"><strong>Трек A</strong>прошлое событие</div><div class="arrow">→</div>
+        <div class="event"><strong>Трек B</strong>прошлое событие</div><div class="arrow">→</div>
+        <div class="event"><strong>Трек C</strong>последнее событие</div><div class="arrow">→</div>
+        <div class="event target"><strong>Следующий трек?</strong>ещё не виден модели</div>
+      </div>
+      <div class="example-result"><b>История → вектор пользователя</b><span>→ скоры всех треков каталога → ранжированный список</span></div>
+      <p class="small" style="margin:17px 0 0">Encoder можно считать заново на каждом запросе или переиспользовать старый результат. Главный вопрос диплома: когда обновление действительно оправдывает свою стоимость?</p>
+    </div>
+    <ul class="findings">
+      <li><strong>Сначала нужен устойчивый encoder.</strong>Полный CE заметно поднял NDCG относительно sampled BCE. Простое увеличение encoder не помогло в проверенном сетапе.</li>
+      <li><strong>Короткая история дополняет длинную.</strong>Смешивание скоров CE50 и CE2 улучшило fresh NDCG на policy_valid, но добавило второй encoder и расходы на scoring.</li>
+      <li><strong>Learned controller пока не обошёл простые правила устойчиво.</strong>Кэш готового top-100 даёт большую экономию, когда допустимо возвращать один и тот же список до refresh.</li>
+    </ul>
+    <p class="small">Это описание конкретных локальных экспериментов, а не универсальный рейтинг архитектур. Ниже у каждой цифры указаны выборка и этап оценки.</p>
+  </header>
+
+  <section id="data" class="chapter">
+    <div class="chapter-label">01 · Постановка</div><h2>Данные и то, что считаем правильным ответом</h2>
+    <p>Используем Yambda-50M: анонимные события взаимодействия с музыкой. В исходном файле 10 000 пользователей; для наших пилотов подходят 8 454 с достаточной train-историей. Размер «256» или «1k» — это число выбранных пользователей, а не число обучающих примеров.</p>
+    <div class="two"><div><h3>История</h3><p>Последние 50 или 2 <strong>сохранённых listen-события</strong> пользователя до текущего момента. В историю входят и короткие прослушивания. Порядок событий важен; повторы треков сохраняются.</p></div><div><h3>Target</h3><p>ID текущего трека, если <code>played_ratio_pct &gt; 50</code>, до него есть хотя бы одно событие истории и трек известен train-каталогу. Текущее прослушивание и его результат заранее не видны.</p></div></div>
+    <div class="note"><p><strong>Одна история используется много раз.</strong>Для событий A → B → C → D создаются префиксы A → B, A B → C, A B C → D, если соответствующие targets подходят по фильтру. Это много примеров на пользователя, а не одна попытка предсказать его последний трек.</p></div>
+    <div class="table-wrap"><table id="dataset-table"><caption>Число target-примеров после подготовки данных. Входных listen-событий больше.</caption><thead><tr><th>Набор</th><th>Каталог</th><th>Train</th><th>Model valid</th><th>Controller train</th><th>Policy valid</th><th>Test</th></tr></thead><tbody></tbody></table></div>
+    <details><summary>Что означает audio в названии данных</summary><div>
+      <p>Для основных пилотов оставляем только треки, встречавшиеся в train выбранной когорты и имеющие предоставленный аудиоэмбеддинг. События остальных треков удаляются <strong>из всех пяти частей</strong>, после чего пересобираются истории. Поэтому это оценка внутри закрытого каталога, а не покрытие всего исходного музыкального потока.</p>
+      <p>Почти все модели на этих данных используют <strong>обучаемые ID embeddings</strong>. Только frozen-audio действительно подставляет готовые аудиовекторы. Сравнение первого ID-пилота и audio-пилотов одновременно меняет данные, а не только способ кодирования.</p>
+      <p>Пользователи отбираются по train и seed 42. Порог 20 событий проверялся до audio-фильтра: после него retained train-история отдельных пользователей может стать короче.</p>
+    </div></details>
+    <details><summary>Что происходит с одинаковыми timestamps и неизвестными треками</summary><div>
+      <p>Все события одного пользователя с одним timestamp образуют группу. Предсказания делаются до добавления любого события этой группы в историю — порядок строк не даёт утечки. Время в данных относительное, с шагом 5 секунд; это не календарные даты.</p>
+      <p>Токены: <code>PAD=0</code>, <code>UNK=1</code>, известные треки — от 2. В закрытых audio-пилотах неизвестные события удалены. В исходном ID-пилоте неизвестная история кодируется UNK, а неизвестный target не оценивается. В финальном holdout новых пользователей UNK в истории сохраняется; его покрытие разобрано отдельно.</p>
+    </div></details>
+    <p class="source">Источники: <a href="../data/audio-preparation.md">подготовка audio-каталога</a> · <a href="../../scripts/prepare_yambda.py">подготовка данных</a> · <a href="sasrec-1k/data-manifest.json">manifest 1k</a></p>
+  </section>
+
+  <section id="split" class="chapter">
+    <div class="chapter-label">02 · Время</div><h2>Будущее отделено хронологически</h2>
+    <p>У всех когорт одинаковые временные границы. История переносится между частями; веса encoder после train не обновляются. Каждая часть отвечает за свой выбор, чтобы настройки не подбирались на финальной оценке.</p>
+    <div class="timeline" aria-label="Хронологические части данных">
+      <div class="period"><strong>Train</strong>≈ 259 дней<span>Обучить encoder</span></div>
+      <div class="period"><strong>Model valid</strong>7 дней<span>Checkpoint, настройки модели; α для ранних смесей и KD</span></div>
+      <div class="period"><strong>Controller train</strong>14 дней<span>Обучить controller, выбрать политики и α в replay</span></div>
+      <div class="period"><strong>Policy valid</strong>7 дней<span>Проверить уже выбранные решения</span></div>
+      <div class="period"><strong>Test</strong>14 дней<span>Исторические тесты и замороженная финальная проверка</span></div>
+    </div>
+    <p class="small">Ширина блоков схематична, не пропорциональна длительности train. Интервалы полуоткрытые: начало включено, конец исключён.</p>
+    <details><summary>Точные границы и разбиение controller_train</summary><div>
+      <div class="table-wrap"><table id="period-table"><thead><tr><th>Часть</th><th>Начало, с</th><th>Конец, с</th><th>Длительность</th></tr></thead><tbody></tbody></table></div>
+      <p>Для сопоставимых learned controllers: первые 8 дней controller_train — fit, следующие 2 — early stopping по MSE, последние 4 — выбор порога/политики. Более ранний Ridge использовал 10/4; в реестре controllers он отделён от Ridge 8/2/4.</p>
+    </div></details>
+    <div class="note warn"><p><strong>Исторический test уже открывался.</strong>Он использовался во время поиска baseline и не является нетронутым финальным тестом для всех гипотез. Для последней проверки отдельно зафиксировали протокол и выбрали 256 пользователей вне development-когорты до чтения их holdout-событий.</p></div>
+  </section>
+
+  <section id="encoder" class="chapter">
+    <div class="chapter-label">03 · Входы и архитектура</div><h2>Токен — ID трека. Вектор появляется внутри модели</h2>
+    <div class="flow"><div><strong>Последовательность ID</strong><span>Левый PAD; последние 50 или 2 события</span></div><div><strong>Embedding + position</strong><span>Обычно item 64D; learned positions</span></div><div><strong>Causal self-attention</strong><span>Обычно 2 блока, 2 головы; FF 64</span></div><div><strong>Последний output</strong><span>Вектор пользователя → dot product с item-таблицей</span></div></div>
+    <p>Стандартная модель превращает последовательность в один вектор 64D. Скоры вычисляются скалярным произведением с item embeddings. Та же item-таблица участвует во входе и в scoring. По умолчанию она обучается вместе с encoder; это <strong>не cosine similarity</strong>.</p>
+    <div class="table-wrap"><table><thead><tr><th>Признак</th><th>Обычный encoder</th><th>Refresh controller</th></tr></thead><tbody>
+      <tr><td>ID треков и порядок</td><td>Да, через embeddings и позиции</td><td>Базовый controller не получает последовательность ID</td></tr>
+      <tr><td>User ID</td><td>Только для группировки истории; отдельного user embedding нет</td><td>Не является признаком</td></tr>
+      <tr><td>Timestamp / интервалы</td><td>Не подаются в encoder</td><td>Возраст кэша и прошлые интервалы/активность</td></tr>
+      <tr><td>Доля прослушивания</td><td>Только фильтр target; не входной признак</td><td>Текущий feedback не доступен при решении</td></tr>
+      <tr><td>Аудио / контент</td><td>Только в frozen-audio: готовые 128D</td><td>В content4-probe — прошлые item-признаки, отдельно от encoder</td></tr>
+      <tr><td>Лайки, dislikes, organic</td><td>В текущих моделях не используются</td><td>Не используются</td></tr>
+    </tbody></table></div>
+    <p>При 256 пользователях и каталоге 114 125 треков обычный encoder содержит <strong>7 357 888 параметров</strong>, из них 7 304 128 — item-таблица. При 1k и каталоге 244 194 — <strong>15 682 304</strong>. Рост количества параметров в основном связан с каталогом; сам encoder не становится глубже.</p>
+    <div class="note"><p><strong>История 2 — отдельное обученное поведение.</strong>Обычный recent2 обучался с двумя видимыми событиями в тензоре ширины 50. Короткий inference использует ширину 2 с прежними позициями 48/49 и теми же весами. Его проверка эквивалентности не является новым обучением.</p></div>
+    <p class="source">Реализация: <a href="../../scripts/sasrec.py">SASRec, loss и scoring</a> · <a href="../../scripts/check_sasrec_short.py">проверка короткого inference</a></p>
+  </section>
+
+  <section id="training" class="chapter">
+    <div class="chapter-label">04 · Обучение и метрики</div><h2>Главная развилка — чему учит loss</h2>
+    <p>На каждом примере loss считается <strong>только по последнему output префикса</strong>. Мы не суммируем предсказания всех позиций внутри одного окна. Базовые настройки: Adam, learning rate 0.001, betas (0.9, 0.98), batch 256, dropout 0.2, gradient clipping 5, CPU threads 4; обучение выполнялось на локальном MPS.</p>
+    <div class="table-wrap"><table><thead><tr><th>Loss</th><th>С какими ответами сравниваем target</th><th>Что меняется</th></tr></thead><tbody>
+      <tr><td>BCE · separate mean</td><td>1 positive + 16 случайных negatives</td><td>Средний positive loss + средний negative loss: две группы имеют одинаковый общий вес</td></tr>
+      <tr><td>BCE · joint mean</td><td>Те же 17 скоров</td><td>Одно среднее по всем скорам; суммарный вес negatives становится в 16 раз больше веса positive</td></tr>
+      <tr><td>Sampled CE</td><td>Softmax по positive + 16 negatives</td><td>Target конкурирует внутри маленькой sampled-группы</td></tr>
+      <tr><td>Full CE</td><td>Softmax по всему известному каталогу</td><td>Target конкурирует со всеми 114k / 244k треками; PAD и UNK исключены</td></tr>
+      <tr><td>CE + KD</td><td>Полный каталог + распределение учителя</td><td>Учит и правильный target, и относительные предпочтения фиксированного учителя</td></tr>
+    </tbody></table></div>
+    <details><summary>Формулы и negative sampling</summary><div>
+      <div class="formula">BCE separate = mean softplus(−s_pos) + mean softplus(s_neg)<br>BCE joint = (Σ softplus(−s_pos) + Σ softplus(s_neg)) / [B × (K+1)]<br>CE = −log softmax(scores)[target]<br>KD loss = CE + λ T² KL(p_teacher(T) ∥ p_student(T))</div>
+      <p>Для sampled losses negatives равномерно выбираются из известных треков, кроме текущего target; повторы negatives допускаются. Ранее просмотренные треки не исключаются. В full CE параметр 16 negatives сохраняется для прежнего RNG-пути, но sampled negatives в loss не используются.</p>
+    </div></details>
+    <p>Выбираем checkpoint с лучшим <code>model_valid NDCG@10</code>. Обычно patience = 2: две эпохи без нового максимума завершают run. Самые ранние пилоты имели лимит 5 эпох; диагностический 1k — одну. Это отмечено в карточке каждого запуска.</p>
+    <div class="two"><div><h3>NDCG@10</h3><p>Один правильный трек: вклад равен <code>1 / log₂(rank + 1)</code>, если rank ≤ 10, иначе ноль. Усредняем по target-событиям, поэтому активные пользователи дают больше наблюдений.</p></div><div><h3>Recall@100</h3><p>Доля target-событий, где правильный трек вошёл в первые 100. Ранжируется весь каталог, а не 100 кандидатов. Уже прослушанные треки остаются кандидатами: повтор последнего трека — допустимый ответ.</p></div></div>
+    <details><summary>Простые baseline без нейросети: popularity и последний трек</summary><div><p>MostPop ранжирует по train-популярности; last+MostPop ставит последний известный токен первым, затем добавляет train-популярные треки без повторов. В таблице — одни 45 711 test-targets audio256 и каталог 114 125, как у CE42.</p><div class="table-wrap"><table id="simple-baselines"><thead><tr><th>Baseline</th><th>NDCG@10</th><th>Recall@100</th></tr></thead><tbody></tbody></table></div><p class="source"><a href="sasrec-1k-audit/simple-baselines.json">Определение и метрики</a>. Эти правила не входят в 31 encoder-run.</p></div></details>
+    <div class="note warn"><p><strong>Низкую абсолютную метрику нельзя объяснять только размером пилота.</strong>Здесь большой каталог, следующий фактически прослушанный трек как единственный ответ и сдвиг по времени. Вклад потерь проверяли отдельно по повторам и другим событиям. Сравнение 256 и 1k без одинаковых событий и candidate set не изолирует влияние числа пользователей.</p></div>
+    <figure><img src="__FIG_baseline-quality__" alt="NDCG и Recall разных encoder на общей выборке model_valid 256" loading="lazy"><figcaption><strong>Full CE дал основной прирост базового NDCG.</strong>Все строки — один audio-пилот 256, один model_valid и полный каталог 114 125. Выборки для model_valid и последующего policy_valid различаются; этот график не обещает ту же величину улучшения в будущем. Author-параметры и большой encoder проверены в нашем протоколе обучения.</figcaption></figure>
+  </section>
+
+  <section id="models" class="chapter registry">
+    <div class="chapter-label">05 · Полный реестр</div><h2>Все обученные encoder-модели</h2>
+    <p>Выберите когорту и часть данных, затем откройте название модели: внутри точный config, время, память, обучение по эпохам, доступные метрики и источник. Пустая метрика означает, что для этой части здесь нет опубликованной оценки, а не нулевое качество.</p>
+    <div class="filterbar">
+      <label class="search">Поиск<input id="model-search" type="search" placeholder="CE50, seed 43, embeddings…" autocomplete="off"></label>
+      <label>Когорта<select id="cohort" aria-label="Когорта"><option value="audio256">256 · audio-каталог</option><option value="audio1k">1 000 · audio-каталог</option><option value="original256">256 · исходный ID-пилот</option><option value="all">Все · без общего рейтинга</option></select></label>
+      <label>Оценка<select id="scope" aria-label="Оценка"><option value="model_valid">Model valid</option><option value="policy_valid">Policy valid · fresh</option><option value="controller_train">Controller train · fresh</option><option value="test">Исторический native test</option></select></label>
+      <label>Семейство<select id="family" aria-label="Семейство"><option value="all">Все семейства</option><option>BCE</option><option>CE</option><option>Embeddings</option><option>Architecture</option><option>Recent</option><option>KD</option></select></label>
+      <label>Порядок<select id="sort" aria-label="Порядок"><option value="order">Порядок экспериментов</option><option value="quality">NDCG по убыванию</option><option value="time">Время обучения</option><option value="parameters">Параметры</option></select></label>
+    </div>
+    <div class="registry-toolbar"><span id="model-count" class="small" aria-live="polite"></span><button id="reset-filters">Сбросить фильтры</button></div>
+    <div id="scope-warning" class="note warn" hidden></div>
+    <div class="table-wrap"><table id="models-table"><thead><tr><th>Модель / открыть детали</th><th>Вход / encoder</th><th>Параметры</th><th>Эпоха<br>лучшая / всего</th><th>Train-run</th><th>NDCG@10</th><th>Recall@100</th></tr></thead><tbody></tbody></table><div class="empty" id="no-models" hidden>Нет моделей с такими фильтрами.</div></div>
+    <p class="small">Всего 31 завершённый training-run, включая отдельные повторы и warm-start controls. Большой long50 на 1k отменён внутри первой эпохи: готового результата для него нет. Проверки CPU/MPS, ширины входа 2 и повторные replay не считаются новыми обученными encoder.</p>
+    <figure><img src="__FIG_learning-and-time__" alt="Кривые NDCG по эпохам и сдвиг качества с model_valid на policy_valid" loading="lazy"><figcaption><strong>Лучший validation checkpoint не гарантирует максимума на будущих событиях.</strong>Слева — реальные кривые обучения. Справа — четыре фиксированных encoder на двух временных частях; линии показывают изменение выборки, а не продолжение обучения. CE43 здесь — поздний парный контроль, а не ранний seed43 из поиска.</figcaption></figure>
+  </section>
+
+  <section id="mixtures" class="chapter">
+    <div class="chapter-label">06 · Два масштаба истории</div><h2>Смешиваем скоры, а не embeddings</h2>
+    <p>Длинная модель видит последние 50 событий, recent — только 2. Для каждого запроса отдельно стандартизуем скоры каждой модели по всему candidate set, затем смешиваем их. Так различие масштаба logits не определяет вклад модели само по себе.</p>
+    <div class="formula">z(s) = (s − mean_catalog(s)) / std_catalog(s)<br>mixed_score = (1 − α) × z(long_score) + α × z(recent_score)</div>
+    <p>Это нормализация шкал, <strong>не калибровка вероятности клика/прослушивания</strong>. Item embeddings двух моделей не обязаны находиться в одном пространстве: складываем готовые скоры одного и того же трека.</p>
+    <div class="table-wrap"><table id="blends-table"><thead><tr><th>Смесь</th><th>Когорта / оценка</th><th>Где выбран α</th><th>α</th><th>NDCG@10</th><th>Recall@100</th></tr></thead><tbody></tbody></table></div>
+    <figure><img src="__FIG_fresh-mixtures__" alt="Fresh качество CE50, BCE2, CE2 и их смесей на policy_valid 256" loading="lazy"><figcaption><strong>CE50 + CE2 повышает NDCG на этих событиях.</strong>Свежая смесь α=0.4: NDCG 0.06309 против 0.05509 у CE50, Recall 0.25985 против 0.25220. α выбран на controller_train, policy_valid служит проверкой. Для отдельных refresh-политик α мог выбираться отдельно.</figcaption></figure>
+    <div class="note"><p><strong>Качество смеси имеет цену.</strong>Два encoder — 14 715 776 параметров на 256. Recent считаем на каждом запросе, длинный encoder — при refresh. Scoring и нормализация по каталогу остаются существенной частью работы даже после сокращения входа recent до двух токенов.</p></div>
+    <p class="source">Источники: <a href="sasrec-score-blend/256-native.json">BCE-смесь 256</a> · <a href="sasrec-score-blend/1k-native.json">BCE-смесь 1k</a> · <a href="sasrec-256-hybrid-ce/summary.json">CE-гибрид</a> · <a href="../../scripts/blend_sasrec.py">нормализация и смешивание</a></p>
+  </section>
+
+  <section id="distillation" class="chapter">
+    <div class="chapter-label">07 · Один encoder вместо двух</div><h2>Student учится у замороженного teacher</h2>
+    <p>Teacher выдаёт распределение скоров по каталогу. Student обучается с обычным full CE и дополнительным KL loss, чтобы приблизить это распределение. Для mixture teacher нормированную смесь возвращаем в масштаб logits длинной модели перед softmax. Teacher фиксирован, но <strong>item embeddings student остаются обучаемыми</strong>. На inference teacher не нужен.</p>
+    <div class="table-wrap"><table><thead><tr><th>Вариант</th><th>Teacher / loss</th><th>Что получили</th></tr></thead><tbody>
+      <tr><td>Warm-start</td><td>Готовый CE50; teacher CE50+CE2; T=2; λ=0, 0.25, 1</td><td>Дополнительные эпохи не улучшили model_valid: выбран epoch 0 во всех трёх runs</td></tr>
+      <tr><td>Cold student42 · mixture</td><td>С нуля; teacher α=0.4; T=2; λ=1</td><td>Model valid лучше CE42; на policy_valid NDCG хуже, Recall лучше</td></tr>
+      <tr><td>Cold student42 · CE50</td><td>Teacher α=0; T=2, затем T=1; λ=1</td><td>Проверка отдельно влияния смеси и температуры; T=1 выбран для парного повтора</td></tr>
+      <tr><td>Парный seed 43</td><td>Новый CE43 → student43; α=0; T=1; λ=1</td><td>Улучшение model_valid и policy_valid; student43 использован в дальнейших maintenance-проверках</td></tr>
+    </tbody></table></div>
+    <p>Для cold-start comparisons сверяли начальные веса и RNG, чтобы не приписать KD удачную инициализацию. Учитель каждого seed обучен отдельно. Два seed помогают проверить повторяемость, но не задают точную оценку разброса для всех будущих запусков.</p>
+    <div class="table-wrap"><table id="pairs-table"><caption>Общие события, history и candidate set внутри каждой строки оценки: audio256, полный каталог 114 125.</caption><thead><tr><th>Encoder</th><th>Model valid<br>NDCG / Recall</th><th>Policy valid<br>NDCG / Recall</th></tr></thead><tbody></tbody></table></div>
+    <p class="source">Источники: <a href="sasrec-256-distillation/evaluation.json">warm KD</a> · <a href="student-temperature-control/evaluation.json">T=1</a> · <a href="paired-seed-repeat/comparison.json">парный повтор</a> · <a href="../../scripts/distill_sasrec.py">loss и обучение student</a></p>
+  </section>
+
+  <section id="cache" class="chapter">
+    <div class="chapter-label">08 · Maintenance</div><h2>Что кэшируем и как решаем обновлять</h2>
+    <p><strong>Fresh</strong> — полный пересчёт по всей доступной на момент запроса истории в пределах окна. <strong>Stale</strong> — представление от предыдущего refresh; новые события уже известны системе, но ещё не попали в cached encoder output. Сравнение fresh и stale делается на одних и тех же target-событиях.</p>
+    <figure><img src="__FIG_staleness__" alt="Парное сравнение fresh и stale для CE42, CE43, student42 и student43 при лагах в событиях" loading="lazy"><figcaption><strong>Лаг измеряется относительно тех же prediction events.</strong>Кривые отделяют ущерб от старого представления от различий активности между пользователями. Это фиксированные лаги; реальные политики ниже выбирают refresh по мере поступления запросов.</figcaption></figure>
+    <div class="table-wrap"><table><thead><tr><th>Политика</th><th>Когда обновляет</th><th>Особенность</th></tr></thead><tbody>
+      <tr><td>Always / never</td><td>Каждый запрос / только первое заполнение</td><td>Две крайние точки; never включает первичный refresh</td></tr>
+      <tr><td>TTL</td><td>При первом запросе после истечения времени</td><td>Проверяли от минут до 24 часов, в том числе 30 мин, 1/3/6/12/24 ч; это lazy refresh, не фоновый cron</td></tr>
+      <tr><td>Events</td><td>После заданного числа новых listen-событий</td><td>Проверяли от 1–3 до десятков и сотен событий</td></tr>
+      <tr><td>Hybrid rule</td><td>Когда сработал TTL <em>или</em> порог событий</td><td>Это смесь правил refresh, отдельная от смеси скоров CE50+CE2</td></tr>
+      <tr><td>Ridge / MLP</td><td>Предсказанная полезность выше выбранного порога</td><td>Порог настраивается только внутри controller_train под бюджет; на policy_valid фиксирован</td></tr>
+    </tbody></table></div>
+    <h3>Чему учится controller</h3>
+    <p>Он оценивает ожидаемый выигрыш от refresh. Для обучения на исторических контекстах считаем разницу NDCG между fresh и stale; в группе нескольких положительных событий вклады суммируются. Для запроса без положительного target label равен нулю. Само решение в replay использует только прошлые признаки, не текущий label.</p>
+    <div class="table-wrap"><table><thead><tr><th>Базовые признаки · 8</th><th>Смысл</th></tr></thead><tbody>
+      <tr><td><code>log_new_events</code>, <code>log_age_seconds</code></td><td>Новые события после refresh и возраст кэша</td></tr>
+      <tr><td><code>log_activity_1h</code>, <code>log_activity_24h</code></td><td>Прошлая активность за час и сутки</td></tr>
+      <tr><td><code>log_last_gap</code>, <code>log_history</code></td><td>Время с последнего события и доступная длина истории</td></tr>
+      <tr><td><code>events_x_activity</code>, <code>age_x_activity</code></td><td>Произведения базовых признаков для зависимости от активности</td></tr>
+    </tbody></table></div>
+    <div class="table-wrap"><table><caption>Все обученные семейства/варианты refresh controller. Один controller может использоваться с несколькими порогами.</caption><thead><tr><th>Controller</th><th>Encoder</th><th>Модель / параметры</th><th>Обучение и назначение</th></tr></thead><tbody>
+      <tr><td>Ridge · ранний</td><td>Student43</td><td>8 признаков + intercept</td><td>10 дней fit / 4 tuning; откалиброванная стоимость</td></tr>
+      <tr><td>Ridge · matched</td><td>Student43</td><td>8 признаков + intercept</td><td>8 / 2 / 4 для сравнения с MLP</td></tr>
+      <tr><td>MLP42 и MLP43</td><td>Student43</td><td>8 → 32 → 32 → 1; 1 377 параметров</td><td>Два seed самого controller, а не encoder</td></tr>
+      <tr><td>MLP · horizon 5</td><td>Student43</td><td>Та же сеть, 1 377</td><td>Label суммирует выгоду на следующих 5 запросах</td></tr>
+      <tr><td>MLP · перенос</td><td>Student42 и CE1k</td><td>По отдельной сети 1 377</td><td>Переобучение controller под каждый encoder; не перенос весов без адаптации</td></tr>
+      <tr><td>MLP · content4 probe</td><td>CE1k</td><td>12 → 32 → 32 → 1; 1 505</td><td>4 прошлых item-признака сверх базовых; не прошёл gate и не запущен на policy_valid/test</td></tr>
+    </tbody></table></div>
+    <details><summary>Детали обучения controller и content4</summary><div>
+      <p>MLP: ReLU, weighted MSE, AdamW lr=0.001, weight decay 0.0001, batch 4096, patience 5, максимум 100 эпох, локально CPU. Повторные пары request/snapshot удаляются; суммарный вес контекстов одного request равен 1. Ridge — взвешенная линейная регрессия с регуляризацией.</p>
+      <p>Content4 добавляет: совпадение последнего ID с последним при refresh; наличие последнего трека в cached50; cosine двух замороженных ID embeddings; log train-popularity последнего трека. Это не сырые аудиофичи. Таблица item-признаков на CPU занимает 61.5 MiB и не входит в 1 505 параметров MLP.</p>
+    </div></details>
+    <details><summary>Все 8 обученных controllers: seed, эпохи, MSE и источники</summary><div><p>MSE относится к early-validation labels конкретного encoder. Его нельзя ранжировать между разными encoder или horizon objectives; это не метрика качества рекомендаций. У Ridge нет обучения по эпохам.</p><div class="table-wrap"><table id="controllers-table"><thead><tr><th>Controller / encoder</th><th>Параметры / seed</th><th>Лучшая / всего эпох</th><th>Early MSE</th><th>CPU fit</th></tr></thead><tbody></tbody></table></div><p class="small">CPU fit — время training loop из model-training.json, без replay, сбора labels и serving. Для Ridge указана регуляризация вместо seed.</p></div></details>
+    <p class="source">Источники: <a href="controller-models/comparison.json">Ridge / MLP</a> · <a href="controller-horizon/comparison.json">horizon</a> · <a href="policy-transfer/comparison.json">перенос</a> · <a href="content-controller-probe/validation-gate.json">content4</a></p>
+  </section>
+
+  <section id="resources" class="chapter">
+    <div class="chapter-label">09 · Цена</div><h2>Время encoder — только часть стоимости</h2>
+    <p>Замеры локальные: Apple M3 Pro, 36 GiB unified memory, PyTorch CPU или MPS. Train-run включает фактически выполненные эпохи и validation до остановки. Разное время не означает чистую разницу архитектур: отличаются размер train, каталог, loss и число эпох.</p>
+    <figure><img src="__FIG_training-resources__" alt="Полное время обучения и число параметров для выбранных запусков 256 и 1k" loading="lazy"><figcaption><strong>Item-таблица занимает большую часть параметров.</strong>Student имеет столько же inference-параметров, сколько CE50; teacher увеличивает расходы при обучении. Время показано из training.json, без подготовки датасета; это не стоимость одной эпохи и не стоимость обучения teacher плюс student вместе.</figcaption></figure>
+    <h3>Что входит в запрос</h3>
+    <div class="two"><div><h4>Кэш вектора</h4><p>Проверить политику → при refresh пересчитать encoder → на каждом запросе умножить cached vector на item-таблицу и получить top-k. Даже never не убирает full-catalog scoring.</p><p class="small">Payload на пользователя: 64 × float32 = 256 B.</p></div><div><h4>Кэш списка</h4><p>При refresh пересчитать encoder, полный scoring и top-100. Между refresh вернуть готовый список. Это эквивалентно для фиксированных кандидатов и правил; новые ограничения могут потребовать другой serving-схемы.</p><p class="small">Top-100 int64 = 800 B; вместе с вектором 1 056 B, без metadata.</p></div></div>
+    <figure><img src="__FIG_short-inference__" alt="Quality-cost frontier MPS для короткого inference recent2 и гибридов" loading="lazy"><figcaption><strong>Два токена сами по себе не дают пропорционального ускорения всего запроса.</strong>Этот график относится к ранней проверке CE42+CE2, policy_valid 256 и её конкретной калибровке CPU/MPS. Он не сравнивается напрямую по оси времени с финальным holdout. Native2 эквивалентен padded50, но full-catalog scoring и стоимость запуска kernels остаются.</figcaption></figure>
+    <div class="table-wrap"><table id="latency-table"><caption>Медиана повторных B=1 замеров из проверки short inference. Это отдельный локальный микробенчмарк, не production SLA.</caption><thead><tr><th>Pipeline</th><th>CPU, мс/запрос</th><th>MPS, мс/запрос</th></tr></thead><tbody></tbody></table></div>
+    <details><summary>Как читать память и поздние cost-оценки</summary><div>
+      <p>В карточках доступны peak RSS процесса, MPS tensor memory и driver memory по эпохам. На unified memory их нельзя складывать как независимые объёмы. Peak RSS может включать данные и allocator cache; это не чистый размер весов и не честный одиночный inference benchmark.</p>
+      <p>После проверки static-list-cache основная оценка — прямое измерение целых смешанных последовательностей hit/refresh. Простая линейная сумма отдельно измеренных hit и refresh могла ошибаться на 21.3% для редких refresh. Поэтому ранние и поздние числа стоимости нельзя склеивать в один frontier.</p>
+      <p>Измерения включают операции локального prototype, scoring, policy/controller и нужные cache-операции в оговорённом pipeline. Не включены сеть, внешний storage истории, RPC и сериализация. Отдельно фиксируется sampled refresh fraction: B=1 workload может лишь приближать долю всех replay-запросов.</p>
+    </div></details>
+    <div class="note warn"><p><strong>KV-cache здесь не готовая оптимизация.</strong>Right-aligned SASRec с learned positions и sliding window меняет позиции и контекст старых токенов. Exact reuse подтверждён только при append с неизменными позициями без eviction. В основном протоколе refresh означает полный пересчёт.</p></div>
+    <p class="source">Источники: <a href="sasrec-256-short-inference/resources-cpu.json">CPU</a> · <a href="sasrec-256-short-inference/resources-mps.json">MPS</a> · <a href="static-list-cache/benchmark-direct.json">прямые cache pipelines</a> · <a href="kv-reuse-feasibility/results.json">KV equivalence</a></p>
+  </section>
+
+  <section id="checks" class="chapter">
+    <div class="chapter-label">10 · Проверенные гипотезы</div><h2>Что дали последние восемь проверок</h2>
+    <p>Это продолжение работы с моделями, а не восемь новых encoder. Результаты относятся к разным проверкам; ниже указан смысл вывода, без общего рейтинга по несопоставимым числам.</p>
+    <div class="checks">
+      <article class="check"><div><h3>Более плотная сетка простых правил</h3><p>Добавили шесть правил, сетка выросла до 106. Простые политики закрыли одну из двух прежних frontier-точек Ridge: преимущество controller частично объяснялось редкой сеткой baseline.</p><a class="source" href="student43-dense-policies/results.json">Источник</a></div></article>
+      <article class="check"><div><h3>Нелинейный controller</h3><p>MLP уменьшил MSE примерно на 1.3–1.5% относительно matched Ridge. В средней точке policy_valid: NDCG / Recall <strong>0.05200 / 0.25237</strong> против <strong>0.04958 / 0.24489</strong> у Ridge. Устойчивого превосходства над простыми правилами нет.</p><a class="source" href="controller-models/comparison.json">Источник</a></div></article>
+      <article class="check"><div><h3>Выгода на горизонте пяти запросов</h3><p>Ненулевых labels стало больше: 8.9% → 22.2%. В сопоставленной средней точке NDCG / Recall <strong>0.04979 / 0.24840</strong> против <strong>0.05200 / 0.25237</strong> у immediate-label MLP; стоимость чуть ниже. Улучшение не доказано.</p><a class="source" href="controller-horizon/comparison.json">Источник</a></div></article>
+      <article class="check"><div><h3>Кэш готового списка</h3><p>NDCG@10, Recall@100 и Hit@1 совпали во всех 218 проверенных строках. Для student43 / policy_valid / events3 стоимость снизилась с <strong>1.418 до 0.695 мс/запрос</strong>. Это изменение serving, без нового обучения encoder.</p><a class="source" href="static-list-cache/equivalence.json">Источник</a></div></article>
+      <article class="check"><div><h3>Другой seed и масштаб 1k</h3><p>Повторили controllers для student42 и CE1k. У CE1k в проверенной высокой точке controller дал <strong>0.03630 / 0.19487</strong>, простое hybrid-правило — <strong>0.03654 / 0.19694</strong>. Обобщённого выигрыша learned controller не нашли.</p><a class="source" href="policy-transfer/comparison.json">Источник</a></div></article>
+      <article class="check"><div><h3>Точные условия KV reuse</h3><p>70 CPU-кейсов с реальными весами: 55 ожидаемых совпадений и 15 ожидаемых несовпадений. Фиксированные позиции без eviction работают; текущие сдвиги и удаление старых событий мешают точному reuse. Это проверка эквивалентности, не latency benchmark.</p><a class="source" href="kv-reuse-feasibility/results.json">Источник</a></div></article>
+      <article class="check"><div><h3>Замороженный holdout новых пользователей</h3><p>На 256 пользователях вне development-когорты learned controller не подтвердил преимущество. В одной из двух основных пар NDCG достоверно хуже простого правила; детали и стоимость — в следующем разделе.</p><a class="source" href="final-user-holdout/comparison.json">Источник</a></div></article>
+      <article class="check"><div><h3>Content-признаки controller</h3><p>Дополнительные четыре признака снизили validation MSE лишь на <strong>0.121%</strong>: 0.0149373 → 0.0149192. Заранее заданный gate ≥ 1% не пройден. Поэтому replay на policy_valid/test и serving benchmark для этого варианта не выполнялись.</p><a class="source" href="content-controller-probe/validation-gate.json">Источник</a></div></article>
+    </div>
+  </section>
+
+  <section id="holdout" class="chapter">
+    <div class="chapter-label">11 · Проверка вне development</div><h2>Финальный holdout: простые правила остались сильными</h2>
+    <p>Используем фиксированный CE1k и 256 train-eligible пользователей вне development-1000. В test активны 249, положительные известные targets есть у 236. Получили <strong>58 383 запроса и 40 638 targets</strong>. Новый подбор модели, α и порогов на этих событиях не проводился; протокол заморожен в <code>b590e78</code>.</p>
+    <div class="note warn"><p><strong>Покрытие 90.75% условное.</strong>40 638 из 44 779 положительных событий с историей известны каталогу CE1k; 4 141 неизвестный target исключён, неизвестные items в истории сохранены как UNK. Но исходный поток holdout уже прошёл фильтр глобального train+audio каталога. Это не 90.75% всех исходных позитивных Yambda-событий.</p></div>
+    <figure><img src="__FIG_final-cost__" alt="NDCG против стоимости простых политик и MLP на финальном user holdout, отдельно для кэша вектора и списка" loading="lazy"><figcaption><strong>Serving-схема существенно меняет цену той же политики.</strong>Одинаковые policy metrics, два способа кэширования. Все точки — fixed CE1k, одни holdout-события и кандидаты. По оси X — прямые локальные workload-замеры с B=1; они не включают сеть и внешнее хранилище.</figcaption></figure>
+    <div class="table-wrap"><table id="holdout-table"><caption>Точки финального holdout. Полный набор и refresh fractions — в исходном serving-results.json.</caption><thead><tr><th>Политика</th><th>Refresh запросов</th><th>NDCG@10</th><th>Recall@100</th><th>Vector, мс</th><th>List, мс</th></tr></thead><tbody></tbody></table></div>
+    <h3>Две заранее заданные основные пары</h3>
+    <div id="primary-results"></div>
+    <p>Близкий к fresh результат правила hybrid 2 события / 5 минут сохраняет около 99.4% fresh NDCG, но это <strong>не доказанная non-inferiority</strong>: formal margin заранее не задавался. Повторы holdout ради выбора лучшей политики сделали бы его новой validation-частью.</p>
+    <div class="note"><p><strong>Вывод для диплома.</strong>Основной результат — проверенный quality–cost trade-off обслуживания представлений: сильные простые политики, влияние формы кэша и границы KV reuse. Learned controller — проверенная гипотеза с ограниченным/отрицательным результатом, а не заявленный победитель. Эти данные позволяют писать результаты и ограничения без дальнейшего перебора на финальном holdout.</p></div>
+    <p class="source">Источники: <a href="final-user-holdout/protocol.json">замороженный протокол</a> · <a href="final-user-holdout/comparison.json">метрики и интервалы</a> · <a href="final-user-holdout/serving-results.json">стоимость</a></p>
+  </section>
+
+  <section id="reference" class="chapter">
+    <div class="chapter-label">12 · Справка</div><h2>Как читать этот отчёт</h2>
+    <dl class="glossary">
+      <dt>CE50 / CE2</dt><dd>Full cross-entropy encoder с видимой историей 50 / 2 события.</dd>
+      <dt>Student42/43</dt><dd>KD student с T=1, α=0, λ=1 и соответствующим seed. Их teacher — парный CE50 того же seed.</dd>
+      <dt>α (alpha)</dt><dd>Вес recent-модели в линейной смеси скоров. α=0 оставляет только long; α=1 — recent.</dd>
+      <dt>λ (lambda)</dt><dd>Вес дополнительного distillation loss. Это не доля mixture при inference.</dd>
+      <dt>T</dt><dd>Температура teacher/student softmax в KD; не интервал времени.</dd>
+      <dt>Refresh</dt><dd>Пересчёт encoder по текущей допустимой истории; в list cache также scoring и top-k.</dd>
+      <dt>Frontier</dt><dd>Недоминируемые точки: нет другой проверенной политики одновременно дешевле и качественнее. Выбор по controller_train; policy_valid проверяет перенос.</dd>
+      <dt>OOM / MPS</dt><dd>Недостаток памяти / PyTorch backend для GPU Apple. Память CPU и GPU физически общая.</dd>
+    </dl>
+    <p>Отчёт собран из опубликованных JSON в репозитории. В нём нет чтения сырых пользовательских событий, нового обучения или сетевых библиотек. Графики и реестр встроены в HTML: файл можно открыть без сервера и интернета. Ссылки на исходные артефакты работают при сохранении структуры репозитория.</p>
+    <div class="download-row"><button id="download-registry">Скачать реестр JSON</button><button id="print-report">Печать / PDF</button><a href="models-guide/registry.json" class="print-link">Открыть полный JSON</a></div>
+    <details><summary>Источники и воспроизводимость</summary><div><p>Сборка: <code>.venv/bin/python scripts/build_models_guide.py</code>. Нужен Matplotlib; исходные отчёты уже находятся в Git. Внешние checkpoints и сырые данные для пересборки не нужны. Количество параметров проверяется формулой, а native test сопоставляется с training по checkpoint SHA-256.</p><p><a href="models-guide/verification.json">Проверки сборки</a> · <a href="../../scripts/build_models_guide.py">скрипт</a> · <a href="../../scripts/templates/models-guide.html">HTML-шаблон</a></p><ul id="source-list"></ul></div></details>
+    <noscript><div class="note warn">Включите JavaScript для реестра и числовых таблиц. Объяснения и графики доступны без него; полный реестр сохранён рядом в models-guide/registry.json.</div></noscript>
+  </section>
+  <footer class="endnote">Снимок опубликованных результатов на 16.11.2026. Все числа относятся к указанному протоколу; offline replay использует фиксированный лог и не моделирует изменение поведения пользователя после новых рекомендаций.</footer>
+</main>
+<dialog id="model-dialog" aria-labelledby="dialog-title"><div class="dialog-head"><div><div id="dialog-family" class="eyebrow"></div><h2 id="dialog-title"></h2></div><button id="close-dialog" aria-label="Закрыть карточку модели">Закрыть ×</button></div><div class="dialog-body" id="dialog-content"></div></dialog>
+<dialog id="figure-dialog" aria-labelledby="figure-title"><div class="dialog-head"><h2 id="figure-title">График</h2><button id="close-figure">Закрыть график ×</button></div><div class="figure-stage"><img id="figure-image" alt=""></div></dialog>
+<script id="report-data" type="application/json">__REPORT_DATA__</script>
+<script>
+  'use strict';
+  const DATA=JSON.parse(document.getElementById('report-data').textContent);
+  const $=id=>document.getElementById(id);
+  const fmt=(n,d=0)=>n==null?'—':Number(n).toLocaleString('ru-RU',{minimumFractionDigits:d,maximumFractionDigits:d});
+  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const link=(path,label='JSON')=>`<a href="../../${esc(path)}">${esc(label)}</a>`;
+  const cohorts={audio256:'256 · audio',audio1k:'1 000 · audio',original256:'256 · исходный ID'};
+  const metric=(m,scope)=>m.metrics.find(r=>r.split===scope)?.metrics;
+  const getRows=(id,rows)=>{$(id).querySelector('tbody').innerHTML=rows.join('')};
+  const duration=s=>s<60?`${fmt(s,1)} с`:`${fmt(s/60,1)} мин`;
+
+  getRows('dataset-table',Object.entries(DATA.datasets).map(([key,d])=>`<tr><td>${cohorts[key]}</td><td class="num">${fmt(d.candidate_items)}</td>${['train','model_valid','controller_train','policy_valid','test'].map(s=>`<td class="num">${fmt(d.splits.find(p=>p.split===s).targets)}</td>`).join('')}</tr>`));
+  getRows('period-table',DATA.datasets.audio256.periods.map(p=>`<tr><td>${esc(p.split)}</td><td class="num">${fmt(p.start)}</td><td class="num">${fmt(p.end)}</td><td>${fmt((p.end-p.start)/86400,2)} дней</td></tr>`));
+  getRows('simple-baselines',[['MostPop',DATA.baselines.mostpop],['Последний трек + MostPop',DATA.baselines.last_plus_mostpop],['CE42 · для масштаба',metric(DATA.models.find(m=>m.id==='ce42'),'test')]].map(([name,m])=>`<tr><td>${name}</td><td class="num">${fmt(m['ndcg@10'],5)}</td><td class="num">${fmt(m['recall@100'],5)}</td></tr>`));
+  getRows('controllers-table',DATA.controllers.map(c=>`<tr><td>${link(c.source,c.name)}<br><span class="small">${esc(c.encoder)} · ${c.features.length} features</span></td><td>${fmt(c.parameters)}<br><span class="small">${c.seed==null?'ridge λ='+c.regularization:'seed '+c.seed}</span></td><td class="num">${c.training?`${c.training.best_epoch} / ${c.training.epochs.length}`:'—'}</td><td class="num">${fmt(c.training?.best_validation_mse,7)}</td><td class="num">${c.training?duration(c.training.elapsed_seconds):'—'}</td></tr>`));
+  getRows('blends-table',DATA.blends.map(b=>`<tr><td>${link(b.source,b.name)}</td><td>${cohorts[b.cohort]}<br><span class="small">${esc(b.split)}</span></td><td>${esc(b.selection)}</td><td>${fmt(b.alpha,1)}</td><td class="num">${fmt(b.metrics.blend['ndcg@10'],5)}</td><td class="num">${fmt(b.metrics.blend['recall@100'],5)}</td></tr>`));
+  getRows('pairs-table',['ce42','student42','ce43','student43'].map(key=>`<tr><td>${esc(DATA.models.find(m=>m.id===key).name)}</td>${['model_valid','policy_valid'].map(s=>{const m=DATA.pairs.splits[s].all.metrics[key];return `<td class="num">${fmt(m['ndcg@10'],5)} / ${fmt(m['recall@100'],5)}</td>`}).join('')}</tr>`));
+  const pipelines=[['long_direct','CE50 · fresh direct'],['long_hit','CE50 · cache hit + scoring'],['long_refresh','CE50 · refresh pipeline'],['recent_direct','CE2 · native2 direct']];
+  getRows('latency-table',pipelines.map(([key,name])=>`<tr><td>${name}</td>${['cpu','mps'].map(d=>`<td class="num">${fmt(DATA.resources[d].calibration['1'][key]?.median_ms_per_request,3)}</td>`).join('')}</tr>`));
+
+  const holdRows=DATA.serving.results.vector.policies;
+  const wanted=['always','never','events_2','events_10','time_1800','time_86400','hybrid_2_300','controller/controller_q025','controller/controller_q075'];
+  const policyLabel=name=>name==='always'?'Always · fresh':name==='never'?'Never · только старт':name.replace('controller/controller_q025','MLP · q25').replace('controller/controller_q075','MLP · q75');
+  getRows('holdout-table',holdRows.filter(r=>wanted.includes(r.name)||r.name.startsWith('hybrid_2_')).map(r=>{const list=DATA.serving.results.list.policies.find(x=>x.name===r.name);return `<tr><td>${esc(policyLabel(r.name))}</td><td class="num">${fmt(r.refresh_fraction*100,1)}%</td><td class="num">${fmt(r.metrics['ndcg@10'],5)}</td><td class="num">${fmt(r.metrics['recall@100'],5)}</td><td class="num">${fmt(r.cost.estimated_ms_per_request,3)}</td><td class="num">${fmt(list?.cost.estimated_ms_per_request,3)}</td></tr>`}));
+  $('primary-results').innerHTML=DATA.final.primary.map(p=>{const c=p.controller,s=p.simple,n=p.paired['ndcg@10'],ci=n.cluster_bootstrap_ci;return `<div class="note"><p><strong>${esc(policyLabel(c.name))} против ${esc(s.name)}</strong><br>NDCG: ${fmt(c.metrics['ndcg@10'],5)} против ${fmt(s.metrics['ndcg@10'],5)}.<br>Разница controller − rule: ${fmt(n.difference,6)}; 97.5% интервал [${fmt(ci[0],6)}; ${fmt(ci[1],6)}]. ${ci[1]<0?'Весь интервал ниже нуля: controller хуже по NDCG.':'Интервал включает ноль: превосходство не подтверждено.'}</p><p class="small">User-cluster bootstrap; 97.5% на каждую из двух основных NDCG-пар, Bonferroni family = 2. Recall — вторичная метрика.</p></div>`}).join('');
+  $('source-list').innerHTML=Object.keys(DATA.sources).sort().map(s=>`<li>${link(s,s)}</li>`).join('');
+
+  function renderModels(){
+    const query=$('model-search').value.toLowerCase().trim(),cohort=$('cohort').value,scope=$('scope').value,family=$('family').value,sort=$('sort').value;
+    let rows=DATA.models.filter(m=>(cohort==='all'||m.cohort===cohort)&&(family==='all'||m.family===family)&&`${m.name} ${m.id} ${m.note} ${m.family}`.toLowerCase().includes(query));
+    if(sort==='quality'&&cohort!=='all') rows.sort((a,b)=>(metric(b,scope)?.['ndcg@10']??-1)-(metric(a,scope)?.['ndcg@10']??-1));
+    if(sort==='time') rows.sort((a,b)=>a.elapsed_seconds-b.elapsed_seconds);
+    if(sort==='parameters') rows.sort((a,b)=>a.parameters-b.parameters);
+    $('model-count').textContent=`${rows.length} из ${DATA.models.length} запусков · оценка: ${scope}`;
+    const warning=cohort==='all'?'Показаны разные каталоги и когорты. Сортировка по качеству отключена: сравнивайте модели внутри одной когорты.':scope==='test'?'Это исторический native test. Он открывался во время поиска baseline. Финальный замороженный holdout показан отдельно.':scope==='model_valid'?'На этой части выбирались checkpoint и настройки. Разница здесь не является независимой проверкой улучшения.':'';
+    $('scope-warning').hidden=!warning;$('scope-warning').textContent=warning;
+    getRows('models-table',rows.map(m=>{const c=m.config,v=metric(m,scope),visible=c.context_keep??c.length;return `<tr><td><button class="model-name" data-model="${esc(m.id)}">${esc(m.name)}</button><div class="model-id">${esc(m.id)} · ${cohorts[m.cohort]}</div></td><td class="config-cell">history ${visible} · dim ${c.dim}<br>блоки ${c.blocks} · головы ${c.heads}<br><span class="pill">${esc(m.family)}</span></td><td class="num">${fmt(m.parameters/1e6,2)} млн${m.trainable_parameters!==m.parameters?`<br><span class="small">train ${fmt(m.trainable_parameters)}</span>`:''}</td><td class="num">${m.best_epoch} / ${m.epochs.length}</td><td class="num">${duration(m.elapsed_seconds)}</td><td class="num">${fmt(v?.['ndcg@10'],5)}</td><td class="num">${fmt(v?.['recall@100'],5)}</td></tr>`}));
+    $('no-models').hidden=rows.length!==0;
+  }
+  for(const id of ['cohort','scope','family','sort'])$(id).addEventListener('change',renderModels);
+  $('model-search').addEventListener('input',renderModels);
+  $('reset-filters').addEventListener('click',()=>{$('model-search').value='';$('cohort').value='audio256';$('scope').value='model_valid';$('family').value='all';$('sort').value='order';renderModels()});
+  const dialog=$('model-dialog');
+  function openModel(id){
+    const m=DATA.models.find(x=>x.id===id),c=m.config;
+    $('dialog-title').textContent=m.name;$('dialog-family').textContent=`${cohorts[m.cohort]} · ${m.family} · ${m.id}`;
+    const max=key=>{const values=m.epochs.map(e=>e[key]).filter(x=>x!=null);return values.length?Math.max(...values):null};
+    const objective=c.objective??'bce',loss=objective==='bce'?`BCE / ${c.loss_reduction??'separate_mean'}`:objective;
+    const props=[['История',`${c.context_keep??c.length} видимых; входная ширина ${c.length}`],['Размеры',`item ${c.item_dim??c.dim} → hidden ${c.dim}; FF ${c.ff_dim??c.dim}; блоки ${c.blocks} / головы ${c.heads}`],['Loss',loss+(c.distillation_weight?` + KD λ=${c.distillation_weight}, T=${c.distillation_temperature}, teacher α=${c.teacher_alpha}`:'')],['Item embeddings',c.freeze_items?(c.item_features?'Готовые аудиовекторы, заморожены':'ID-векторы предыдущей модели, заморожены'):'Обучаемые ID embeddings'],['Параметры',`${fmt(m.parameters)} всего / ${fmt(m.trainable_parameters)} trainable`],['Train примеров',fmt(m.train_examples)],['Batch / dropout / lr',`${c.batch_size} / ${c.dropout} / ${c.learning_rate}`],['Negatives',`${c.negatives}; ${objective==='full_ce'?'не участвуют в full CE':'sampled из train-каталога'}`],['Seed / patience',`${c.seed} / ${c.patience}`],['Эпохи',`${m.epochs.length} выполнено; выбран checkpoint ${m.best_epoch}`],['Остановка',m.stop_reason==='validation_patience'?'Patience на model_valid':'Лимит эпох'],['Train-run',duration(m.elapsed_seconds)],['Peak RSS',max('process_peak_rss_mib')==null?'Не записан':`${fmt(max('process_peak_rss_mib'),1)} MiB`],['MPS tensor / driver',`${fmt(max('mps_tensor_mib'),1)} / ${fmt(max('mps_driver_mib'),1)} MiB`]];
+    $('dialog-content').innerHTML=`<p>${esc(m.note)}</p><dl class="config-list">${props.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl><h3>Доступные оценки · fresh encoder</h3><div class="table-wrap"><table><thead><tr><th>Часть</th><th>NDCG@10</th><th>Recall@100</th><th>Источник</th></tr></thead><tbody>${m.metrics.map(r=>`<tr><td>${esc(r.split)}</td><td class="num">${fmt(r.metrics['ndcg@10'],5)}</td><td class="num">${fmt(r.metrics['recall@100'],5)}</td><td>${link(r.source)}</td></tr>`).join('')}</tbody></table></div><p class="small">Сравнение метрик между разными строками отражает и изменение времени/событий. Оценки native test и policy_valid не подменяют друг друга.</p><details><summary>Обучение по эпохам</summary><div class="table-wrap"><table><thead><tr><th>Эпоха</th><th>Loss</th><th>Valid NDCG</th><th>Valid Recall</th><th>Train, с</th></tr></thead><tbody>${m.epochs.map(e=>`<tr><td>${e.epoch}${e.epoch===m.best_epoch?' ✓':''}</td><td>${fmt(e.loss,4)}</td><td>${fmt(e.validation['ndcg@10'],5)}</td><td>${fmt(e.validation['recall@100'],5)}</td><td>${fmt(e.train_seconds,1)}</td></tr>`).join('')}</tbody></table></div></details><details><summary>Полный config и checkpoint</summary><pre class="raw-config">${esc(JSON.stringify(c,null,2))}\n\nCheckpoint SHA-256:\n${esc(m.checkpoint_sha256)}</pre></details><p class="source">Training source: ${link(m.source,m.source)}.</p>`;
+    dialog.showModal();
+  }
+  $('models-table').addEventListener('click',e=>{const button=e.target.closest('[data-model]');if(button)openModel(button.dataset.model)});
+  $('close-dialog').addEventListener('click',()=>dialog.close());
+  dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}});
+  $('download-registry').addEventListener('click',()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(DATA,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='models-registry.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
+  $('print-report').addEventListener('click',()=>window.print());
+  document.querySelectorAll('figure').forEach((figure,index)=>{const img=figure.querySelector('img'),button=document.createElement('button');button.className='figure-zoom';button.textContent='Увеличить график';button.setAttribute('aria-label',`Увеличить график ${index+1}: ${img.alt}`);button.addEventListener('click',()=>{$('figure-image').src=img.src;$('figure-image').alt=img.alt;$('figure-title').textContent=img.alt;$('figure-dialog').showModal()});figure.append(button)});
+  $('close-figure').addEventListener('click',()=>$('figure-dialog').close());
+  const navLinks=[...document.querySelectorAll('.sidebar nav a')];
+  const observer=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){navLinks.forEach(a=>a.classList.toggle('active',a.hash===`#${e.target.id}`))}},{rootMargin:'-10% 0px -70% 0px',threshold:0});
+  document.querySelectorAll('main>section,main>header').forEach(s=>observer.observe(s));
+  renderModels();
+</script>
+</body>
+</html>

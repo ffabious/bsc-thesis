@@ -28,6 +28,7 @@
 
 ## С чего начать
 
+- [Путеводитель по всем моделям](reports/experiments/models-guide.html) — автономный HTML: данные, target, OOT split, признаки, архитектуры, loss, 31 encoder-run, смеси, controllers, качество и ресурсы. Открывается локально без интернета; [реестр JSON](reports/experiments/models-guide/registry.json) и [описание сборки](reports/experiments/models-guide/README.md) лежат рядом.
 - [Пропозал](docs/proposal/proposal-2026-10-09.pdf) — текущая постановка; ранние заметки отражают историю обсуждения.
 - [План экспериментов](notes/experiment-plan.md) — последовательность работ, критерии перехода и полностью локальные вычисления; [результаты подготовки данных](reports/data/preparation.md).
 - [Реестр статей](references/papers.csv) — 84 записи по состоянию на 1 ноября 2026; [JSON](references/papers.json) и [BibTeX](references/references.bib) лежат рядом. Файлы для импорта в Marginalia: [Attention Is All You Need](references/imports/attention-is-all-you-need.bib) (`P081_AttentionIsAllYouNeed`); [YouTube 2016, COLD и RecFlow](references/imports/multi-stage-recommenders.bib) (`P082_YouTubeDNN`, `P083_COLD`, `P084_RecFlow`).

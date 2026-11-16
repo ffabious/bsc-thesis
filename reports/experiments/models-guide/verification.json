@@ -1,0 +1,10 @@
+{
+  "completed_encoder_runs": 31,
+  "unique_training_sources": 31,
+  "source_files": 87,
+  "all_parameter_counts_checked": true,
+  "native_test_checkpoint_hashes_checked": true,
+  "external_runtime_dependencies": 0,
+  "html_bytes": 2661791,
+  "html_sha256": "0bf0e0a2d9fa33d03591e7cef92286e13d007661e92b29b378ea734fbcaee889"
+}
