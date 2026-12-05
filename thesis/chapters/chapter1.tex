@@ -1,113 +1,62 @@
 % !TEX root = ../thesis.tex
+% Synced from Marginalia (owner=ffabious, revision=9, updated=2026-12-05T10:54:34.171Z)
+% Source note(s): Introduction [02aa884d-ff1b-461d-beb8-bcf0c65f2c0c]
 \chapter{Introduction}
 \label{chap:intro}
-\chaptermark{Optional running chapter heading}
-\section{Spacing \& Type}
-\label{sec:section}
 
-This is a section. This is a citation without brackets. and this is one with brackets \cite{A}. Multiple \cite{A,B,C} Here's a reference to a subsection: \ref{sec:subsection}. Citation of an online article \cite{D}. Citation of an online proceeding \cite{F}. The body of the text and abstract must be double-spaced except for footnotes or long quotations. Fonts such as Times Roman, Bookman, New Century Schoolbook, Garamond, Palatine, and Courier are acceptable and commonly found on most computers. The same type must be used throughout the body of the text. The font size must be 10 point or larger and footnotes\footnote{This is a footnote.} must be two sizes smaller than the text\footnote{This is another footnote.} but no smaller than eight points. Chapter, section, or other headings should be of a consistent font and size throughout the ETD, as should labels for illustrations, charts, and figures.
+\section{Background}
+\label{sec:background}
 
-\subsection{Creating a Subsection}
-\label{sec:subsection}
+Recommender systems (or RecSys) are tools and algorithms in machine learning (ML) that provide suggestions for items that are most likely to be of interest to a user \cite{P032_TransAct}. Commonly, recommenders use signals from implicit (clicks, views, listens, etc.) or explicit (likes, dislikes, ratings, etc.) forms of feedback provided by a user \cite{P058_Yambda5B}.
 
-\subsubsection{Creating a Subsubsection}
-\subsubsection{Creating a Subsubsection}
-\subsubsection{Creating a Subsubsection}
+With the introduction of the Transformer architecture \cite{P081_AttentionIsAllYouNeed}, developers and researchers began integrating self-attention into sequential recommenders. Self-attention allows models to capture dependencies between interactions in a user's history.
 
-\paragraph{This is a heading level below subsubsection}
+Sequential recommender systems use a user's interaction history to predict the next item \cite{P011_SASRec}, though other approaches, such as the prediction of an action \cite{P033_TransActV2}, the probability of interaction within a certain time frame \cite{P031_PinnerFormer}, or feedback prediction \cite{P034_ARGUS}, are also possible.
 
-And this is a quote: 
-%
-\begin{quote}
-\blindtext
-\end{quote}
+In embedding-based recommenders, a user's history is commonly encoded into a high-dimensional vector that summarizes that user's preferences \cite{P031_PinnerFormer,P034_ARGUS}. This representation is later compared to item representations of the same dimensionality using cosine similarity or other methods, which gives a score indicating how well a particular item fits this user. Items can later be ranked by their scores and, depending on the task, shown to a user.
 
-\begin{figure}[hbt]
-\centering
-\includegraphics[]{figs/images.png}
-\caption{One kernel at $x_s$ (\emph{dotted kernel}) or two kernels at
-$x_i$ and $x_j$ (\textit{left and right}) lead to the same summed estimate
-at $x_s$. This shows a figure consisting of different types of
-lines. Elements of the figure described in the caption should be set in
-italics, in parentheses, as shown in this sample caption.}
-\label{fig:example}
-\end{figure}
+Real-world production recommender systems typically consist of multiple stages, where a ranker is applied to a number of the highest-scoring items from a previous stage \cite{P082_YouTubeDNN,P083_COLD,P084_RecFlow}. In this work, I focus specifically on the use of a sequential recommender to score the same candidate set for all refresh policies at each prediction, with no additional re-ranking.
 
-This is a table:
-% currsize is not set in the long table environment, so we need to set it before we set it up.
-\makeatletter
-\let\@currsize\normalsize
-\makeatother
+Due to the computational cost of repeatedly encoding a user's interaction history, some production systems compute user representations offline and cache them for subsequent predictions \cite{P031_PinnerFormer,P034_ARGUS}. These representations are refreshed periodically and reused between updates, even as new interactions arrive. This approach reduces the computation required at prediction time.
 
-% tabular environments are set to be single-spaced in the  thesis class,  but long tables do not use tabular
-% to get around this, set the spacing to single spacing at the start of the long table environment, and set it back to double-spacing at the end of it
+In addition to caching the final user representation, intermediate transformer key-value (KV) states can be reused when processing new interactions \cite{P037_HSTUMFALCON}. This may reduce refresh costs, but changes to the history or positional inputs can invalidate cached states.
 
-\begin{longtable}{c|c|c}
-\caption[This is the title I want to appear in the List of Tables]{This Is a Table Example} \label{tab:pfams} \\
-\hline
-A & B & C \\
-\hline
-\endfirsthead
-\multicolumn{3}{@{}l}{} \\
-\hline
-A & B & C\\
-\hline
-\endhead
-a1 & b1 & c1 \\
-a2 & b2 & c2\\
-a3 & b3 & c3\\
-a4 & b4 & c4\\
-\hline
-\end{longtable}
+\section{Problem Statement}
+\label{sec:problem-statement}
 
-The package ``upgreek'' allows us to use non-italicized lower-case greek letters. See for yourself: $\upbeta$, $\bm\upbeta$, $\beta$, $\bm\beta$. Next is a numbered equation:
-\begin{align}
-\label{eq:name}
-\|\bm{X}\|_{2,1}={\underbrace{\sum_{j=1}^nf_j(\bm{X})}_{\text{convex}}}=\sum_{j=1}^n\|\bm{X}_{.,j}\|_2
-\end{align}
-The reference to equation (\ref{eq:name}) is clickable. 
-\section[Theorems, Corollaries, Lemmas, Proofs, Remarks, Definitions and Examples]{Theorems, Corollaries, Lemmas, Proofs, Remarks, Definitions,and Examples}
+Between refreshes, the cached long-history representation doesn't take into account new interactions. A recent-history encoder can capture these interactions, but the effect of leaving the long-history representation unchanged requires investigation. A stale representation may reduce prediction quality, and this effect may vary across users and levels of activity. Cache age is measured both as elapsed time and as the number of interactions since the last refresh. The practical question is how much computation can be saved by reducing refresh frequency while preserving recommendation quality.
 
-\begin{theorem}
-\label{thm:onlytheorem}
-\blindtext
-\end{theorem}
+Previous works have investigated various approaches to computing and maintaining user representations:
 
-\begin{proof}
-I'm a (very short) proof.
-\end{proof}
+\begin{itemize}
+  \item periodically refreshed long-history representations \cite{P031_PinnerFormer,P034_ARGUS}
+  \item cached long-history representations combined with a real-time recent-history encoder \cite{P032_TransAct,P035_LongHistoryUserTransformers}
+  \item incrementally updated user states \cite{P024_MIMNUIC}
+\end{itemize}
 
-\begin{lemma}
-I'm a lemma.
-\end{lemma}
+This study examines refresh policies for music next-item prediction on Yambda-50M \cite{P058_Yambda5B}. Staleness analysis and hybrid refresh are already studied in advertising \cite{P035_LongHistoryUserTransformers}; the open question here is whether their findings transfer to music next-item prediction and whether a learned policy improves quality at the same total compute budget.
 
-\begin{corollary}
-I include a reference to Thm. \ref{thm:onlytheorem}.
-\end{corollary}
+This raises the following questions:
 
-\begin{proposition}
-I'm a proposition.
-\end{proposition}
+\begin{enumerate}
+  \item How much quality is lost relative to a fresh representation at the same prediction events as the cache ages?
+  \item Which simple refresh policies provide the best recommendation quality at the same computational budget?
+  \item Can a learned controller improve upon these policies within the same budget, including its own overhead?
+  \item Under what conditions does KV-state reuse preserve the outputs of full recomputation while reducing total update cost?
+\end{enumerate}
 
-\begin{remark}
-I'm a remark. 
-\end{remark}
+These questions are examined through chronological offline replay, ablations, and comparisons of refresh policies.
 
-\begin{definition}
-I'm a definition. I'm a definition. I'm a definition. I'm a definition. I'm a definition. I'm a definition. I'm a definition. I'm a definition. I'm a definition. I'm a definition. I'm a definition. 
-\end{definition}
+\section{Research Goal}
+\label{sec:research-goal}
 
-\begin{example}
-I'm an example.
-\end{example}
+The goal of this study is to investigate how the age of a user's representation affects recommendation quality, which simple refresh policies maximize NDCG@10 within a fixed processing-time budget, and whether a trained controller can improve upon them. The study also examines when KV-state reuse can reduce update costs while preserving the outputs of full recomputation.
 
+\section{Design Approach}
+\label{sec:design-approach}
 
-\section[Optional table of contents heading]{Section with\\ linebreaks in\\the
-name}
+This study uses the Yambda-50M \cite{P058_Yambda5B} music recommendation dataset to examine refresh policies in a music recommendation engine. The primary recommender uses a SASRec-style encoder \cite{P011_SASRec} within an architecture that combines a cached long-history representation with a recent-history encoder \cite{P035_LongHistoryUserTransformers}. The model is trained for next-item prediction and evaluated through chronological offline replay -- at each prediction, only interactions and feedback observed before that point are available.
 
+Refresh policies are compared using a fixed recommender, with policy tuning and controller training restricted to periods preceding the final test period. Baselines include refresh at every prediction, no refresh after initialization, fixed-time and fixed-event-count schedules, and a hybrid that refreshes when either threshold is reached. Evaluation compares NDCG@10 at common total processing-time budgets per prediction and reports the quality--cost frontier, Recall@100, and memory consumption. The candidate protocol and paired staleness analysis are specified in Section~\ref{sec:datasets-evaluation-and-reproducibility}. KV-state reuse remains a feasibility question and is checked against the reference computation defined in Section~\ref{sec:reuse-of-computation}.
 
-\Blindtext[2]
-
-
-
-
+The intended contribution is a controlled comparison of refresh policies on public music data, including a test of whether a learned controller improves the quality--cost frontier. A positive result for the controller or KV-state reuse is not assumed.

@@ -2,8 +2,17 @@
 set -euo pipefail
 
 repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+sync_first=0
+if [[ "${1:-}" == "--sync" ]]; then
+  sync_first=1
+  shift
+fi
 document="${1:-$repo_root/thesis/thesis.tex}"
 output_dir="${2:-$repo_root/build/latex}"
+
+if [[ "$sync_first" -eq 1 ]]; then
+  node "$repo_root/scripts/sync_marginalia.mjs"
+fi
 
 # GUI applications may not inherit the login shell's Homebrew PATH.
 export PATH="/opt/homebrew/bin:/usr/local/bin:/Library/TeX/texbin:$PATH"

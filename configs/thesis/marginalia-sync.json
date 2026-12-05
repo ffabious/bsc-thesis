@@ -1,0 +1,62 @@
+{
+  "db_path": "/opt/marginalia/data/marginalia.db",
+  "owner": "ffabious",
+  "thesis_dir": "thesis",
+  "bib_file": "thesis/ref.bib",
+  "chapters": [
+    {
+      "match_titles": ["Abstract"],
+      "match_chapters": ["Abstract"],
+      "output": "chapters/abstract.tex",
+      "mode": "abstract"
+    },
+    {
+      "match_titles": ["Introduction"],
+      "match_chapters": ["Introduction"],
+      "output": "chapters/chapter1.tex",
+      "chapter_title": "Introduction",
+      "label": "chap:intro"
+    },
+    {
+      "match_titles": ["Literature Review", "Literature review"],
+      "match_chapters": ["Literature review", "Literature Review"],
+      "output": "chapters/chapter2.tex",
+      "chapter_title": "Literature Review",
+      "label": "chap:lr"
+    },
+    {
+      "match_titles": ["Methodology", "Design and Methodology"],
+      "match_chapters": ["Methodology", "Design and Methodology"],
+      "output": "chapters/chapter3.tex",
+      "chapter_title": "Design and Methodology",
+      "label": "chap:met"
+    },
+    {
+      "match_titles": ["Implementation", "Implementation and Results"],
+      "match_chapters": ["Implementation", "Implementation and Results"],
+      "output": "chapters/chapter4.tex",
+      "chapter_title": "Implementation and Results",
+      "label": "chap:impl"
+    },
+    {
+      "match_titles": ["Evaluation and Discussion", "Analysis and Discussion"],
+      "match_chapters": ["Evaluation and Discussion", "Analysis and Discussion"],
+      "output": "chapters/chapter5.tex",
+      "chapter_title": "Analysis and Discussion",
+      "label": "chap:eval"
+    },
+    {
+      "match_titles": ["Conclusion"],
+      "match_chapters": ["Conclusion"],
+      "output": "chapters/chapter6.tex",
+      "chapter_title": "Conclusion",
+      "label": "chap:conclusion"
+    },
+    {
+      "match_titles": ["Appendix", "Appendixes", "Appendices"],
+      "match_chapters": ["Appendix", "Appendixes", "Appendices"],
+      "output": "chapters/appex.tex",
+      "mode": "appendix"
+    }
+  ]
+}

@@ -4,7 +4,8 @@
 
 | Путь | Назначение |
 | --- | --- |
-| `build-thesis.sh` | Сборка диплома через `latexmk`, pdfLaTeX и Biber; результат — `build/latex/thesis.pdf` |
+| `build-thesis.sh` | Сборка диплома через `latexmk`, pdfLaTeX и Biber; результат — `build/latex/thesis.pdf`. С флагом `--sync` предварительно подтягивает актуальные черновики и ссылки из `Marginalia` |
+| `sync_marginalia.mjs` | Синхронизация черновиков глав (`kind=draft`) и новых библиографических ключей из SQLite БД `Marginalia` в `thesis/chapters/*.tex` и `thesis/ref.bib` по `configs/thesis/marginalia-sync.json` (поддерживает `--check`, `--dry-run`, `--push-refs`) |
 | `prepare_yambda.py` | Проверенная загрузка Yambda-50M, аудит, глобальный chronological split и train-only словари; результаты только в локальном `data/` |
 | `prepare_audio_embeddings.py` | Загрузка закреплённых готовых аудиовекторов с SHA-256, индекс покрытия и строгие локальные таблицы без fallback; `prepare_yambda.py --audio-items` пересобирает все части |
 | `check_yambda.py` | Независимая проверка выгруженных Parquet: SHA-256, порядок, пересечение split, строгая прошлая история и соответствие словарю |

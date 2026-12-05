@@ -1,69 +1,155 @@
 % !TEX root = ../thesis.tex
+% Synced from Marginalia (owner=ffabious, revision=9, updated=2026-12-05T10:54:34.171Z)
+% Source note(s): Literature Review [327b2191-a53e-4bad-b99b-83b11e5eb75b]
 \chapter{Literature Review}
 \label{chap:lr}
-\chaptermark{Second Chapter Heading}
 
+\section{Introduction to Recommender Systems}
+\label{sec:introduction-to-recommender-systems}
 
-\Blindtext[2]
+\subsection{Recommendation Pipeline}
+\label{sec:recommendation-pipeline}
 
-\section{Another Section}
-\Blindtext[1]
-\newpage
-With the widespread of computing systems, information processing, and net working, the practice of replacing paper documentation to electronic documentation has become more and more common. Electronic documentation within the workplace has several advantages over the traditional one, such as being easy to share, copy and edit the document. However, these advantages also present a problem. A malefactor, having access to the system, can easily copy and leak the document, without leaving any trace. Such actions are virtually undetectable in most systems, so, the malefactor goes unpunished. In this thesis, we propose one solution to the problem: digital watermarking. 
+The primary goal of recommender systems is to find items from a candidate set that are most likely to be of interest to a particular user \cite{P032_TransAct}. Depending on the task, this could be the best-fit item \cite{P011_SASRec} or a range of them \cite{P082_YouTubeDNN}.
 
-Every electronic document within the protected system is marked with an invisible digital watermark, containing information about the user, accessing this particular document. Therefore, in case the protected company discovers the leaked document, they will be able to identify the machine of the malicious person and time when the document was leaked. This will allow inflicting punishment on the malefactor, recovering the costs of the leak, and potentially preventing future ones. 
+A naive approach would involve having a single model score all possible items for a user, which is possible for a small set; however, large production services may have thousands \cite{P032_TransAct} or millions \cite{P082_YouTubeDNN} of candidates. This takes a substantial amount of computational resources to run in real-time systems, especially for those with strict latency constraints, such as search \cite{P076_DCNV2}, advertising \cite{P083_COLD}, etc.
 
-\begin{longtable}{c|c}
-\caption[This is the title I want to appear in the List of Tables]{Simulation Parameters} \label{table:secsimulation_params} \\
-\hline
-A & B  \\
-\hline
-\endfirsthead
-\multicolumn{2}{@{}l}{} \\
-\hline
-A & B \\
-\hline
-\endhead
-\hline
- \textbf{Parameter} & \textbf{Value}\\
- \hline
- Number of vehicles & $|\mathcal{V}|$\\
- \hline
- Number of RSUs & $|\mathcal{U}|$\\
- \hline
- RSU coverage radius & 150 m\\
- \hline
- V2V communication radius & 30 m\\
- \hline
- Smart vehicle antenna height & 1.5 m\\
- \hline
- RSU antenna height & 25 m\\
- \hline
- Smart vehicle maximum speed & $v_{max}$ m/s\\
- \hline
- Smart vehicle minimum speed & $v_{min}$ m/s\\
- \hline
- Common smart vehicle cache capacities & $[50, 100, 150, 200, 250]$ mb\\
- \hline
- Common RSU cache capacities & $[5000,1000,1500,2000,2500]$ mb\\
- \hline
- Common backhaul rates & $[75, 100, 150]$ mb/s\\
- \hline
-\end{longtable}
+A common approach to reducing this computational overhead is to split recommendation into multiple stages. Each stage processes a smaller set of items and passes selected candidates to the next stage \cite{P082_YouTubeDNN,P083_COLD,P084_RecFlow}. These stages commonly include:
 
-\begin{figure}[hbt]
+\begin{itemize}
+  \item retrieval: generation of a small set of candidate items from a large catalog;
+  \item ranking: detailed assessment and scoring of the retrieved candidates;
+  \item re-ranking: formation of the final list, potentially taking diversity, business rules, and other constraints into account.
+\end{itemize}
+
+This separation allows a recommendation engine to allocate varying computational budgets to different stages. Early stages prioritize finding potentially relevant items efficiently, while later stages can use more detailed features and more expensive models to distinguish between the remaining candidates \cite{P082_YouTubeDNN,P083_COLD}.
+
+The exact structure varies between systems. \cite{P082_YouTubeDNN} uses separate candidate generation and ranking networks. \cite{P032_TransAct} uses retrieval, ranking, and blending stages. \cite{P084_RecFlow} describes a six-stage pipeline, where retrieval, pre-ranking, coarse ranking, ranking, re-ranking, and edge ranking progressively reduce the candidate set.
+
+\subsection{Embedding-Based Retrieval and Candidate Search}
+\label{sec:embedding-based-retrieval-and-candidate-search}
+
+In embedding-based retrieval, a model maps user information and item features into vector representations. Candidate items are selected according to their similarity to the user's representation. A two-tower architecture computes user and item representations separately, allowing item representations to be prepared in advance and reused across requests \cite{P080_SamplingBiasCorrected}.
+
+Training these representations also affects retrieval quality. \cite{P080_SamplingBiasCorrected} studies the use of in-batch negatives, where other items in a training batch serve as negative examples. Since frequent items are more likely to appear in these batches, the resulting training objective is affected by sampling bias. The proposed method corrects for this bias using estimates of item frequency and is applied to a production retrieval system.
+
+Efficient retrieval also requires a way to search the item representations. Approximate nearest neighbor methods retrieve nearby vectors without comparing the query with every stored vector. \cite{P079_HNSW} organizes vectors into a hierarchy of proximity graphs and searches through these levels to find candidate neighbors efficiently.
+
+The representation model and the search index therefore perform different tasks: the model determines the positions of users and items in the representation space, while the index provides an efficient way to search that space. Approximate search introduces an additional quality-cost trade-off, since the returned candidates may differ from those obtained through exhaustive comparison \cite{P080_SamplingBiasCorrected,P079_HNSW}.
+
+\subsection{Ranking and Re-ranking}
+\label{sec:ranking-and-re-ranking}
+
+The ranking stage assigns more detailed relevance scores to the retrieved candidates. It can take user information, item features, interaction history, and request context and estimate the value of recommending each item \cite{P032_TransAct,P082_YouTubeDNN}. Since fewer candidates reach this stage, more computation can be spent on each user-item pair.
+
+\cite{P076_DCNV2} provides an approach to modelling interactions between ranking features. It combines a cross network, which explicitly models feature interactions, with a deep network. This allows the ranking model to learn how combinations of user and item features relate to the prediction target.
+
+Re-ranking operates on an already selected candidate set and produces a revised ordering or final selection. Depending on the system, it may either apply additional relevance modelling or adjust the list to satisfy other requirements. For example, \cite{P032_TransAct} uses a blending layer after ranking to meet business requirements.
+
+\cite{P069_JevRec} studies an additional reranking model that uses textual descriptions of recent interactions and candidate items to assign choice probabilities. Its evaluation uses controlled candidate sets that include the target item, so the reported results describe reranking quality under those conditions rather than the quality of the complete retrieval pipeline.
+
+The distinction between stages is also important for this study. Refresh policies are compared using the same candidate set at each prediction, allowing changes in ranking quality to be examined under a common candidate selection procedure. The following sections review how recommendation models construct user representations and how these representations can be computed and maintained efficiently.
+
+\section{Historical Approaches and Early Sequential Recommenders}
+\label{sec:historical-approaches-and-early-sequential-recommenders}
+
+Early recommendation methods use information about a user's general preferences and recent interactions. \cite{P001_FPMC} combines matrix factorization with personalized Markov chains, taking into account both general interests and transitions between items.
+
+Recurrent models process interactions in order and update a hidden state. Further work improves their ranking objectives and introduces ways to carry information between sessions \cite{P002_GRU4Rec,P003_GRU4RecTopkGains,P004_HRNN}. Convolutional models use filters to capture patterns in recent interactions and extend them to longer sequences \cite{P006_Caser,P007_NextItNet}.
+
+Other approaches use attention and gating to select important interactions and combine short-term and long-term interests \cite{P005_NARM,P008_HGN,P009_SHAN}. Graph-based models represent sessions through connections between items \cite{P010_SRGNN}. Recurrent states allow event-by-event updates, whereas a representation rebuilt from a recent window depends on which events that window retains. These are different maintenance settings, so their reported accuracy alone does not determine the cheaper refresh policy.
+
+\section{Self-Attention and Learning User Representations}
+\label{sec:self-attention-and-learning-user-representations}
+
+Self-attention allows a model to capture dependencies between different positions in a sequence \cite{P081_AttentionIsAllYouNeed}. In sequential recommendation, causal models predict the next item using preceding interactions, while bidirectional models learn to reconstruct masked items using the surrounding history \cite{P011_SASRec,P012_BERT4Rec}. Appending an event can change earlier states under bidirectional attention. Causal attention avoids that dependency, but reuse still requires unchanged positional inputs and history context, as discussed in Section~\ref{sec:reuse-of-computation}.
+
+Further approaches add time intervals \cite{P013_TiSASRec}, frequency patterns \cite{P017_FEARec}, uncertainty \cite{P018_STOSA}, and user-specific information \cite{P019_SSEPT} to the representation. Other work addresses recommendation with sparse interaction data \cite{P020_CoarsetoFineSparseSR}.
+
+The training objective also affects representation quality. Self-supervised and contrastive approaches use additional information from item attributes and modified interaction sequences \cite{P014_S3Rec,P015_CL4SRec,P016_DuoRec}. Other studies examine training choices and the cost of learning with large item catalogs \cite{P056_RevisitingSASRec,P057_ScalableCrossEntropy}. When comparing refresh policies, these choices should remain fixed so that changes in quality can be attributed to representation maintenance.
+
+\section{Long-History Modeling and History Selection}
+\label{sec:long-history-modeling-and-history-selection}
+
+A long interaction history contains information about a user's general preferences, recent interests, and activity across different sessions. Models use candidate-dependent attention to select relevant interactions \cite{P021_DIN}, model how interests evolve \cite{P022_DIEN}, or combine interests from different sessions \cite{P023_DSIN}.
+
+Processing the complete history can be expensive. Some approaches first retrieve relevant events and then process them in more detail \cite{P025_SIM}. Others aggregate interactions with matching hash signatures \cite{P027_SDIM}. Further work improves consistency between the selection stage and the following attention stage \cite{P028_TWIN}. This reduces the amount of detailed processing, but may also remove useful information.
+
+Further approaches compress the interaction history through offline clustering \cite{P029_TWINV2}, use separate embeddings for history selection and representation learning \cite{P030_DARE}, combine selected older events with recent activity \cite{P033_TransActV2}, or summarize the history into a smaller number of tokens \cite{P039_VISTA}. Candidate-dependent selection may require different history processing for each item, while a shared user representation amortizes this work across candidates. These methods address which information to keep; refresh policies address when to recompute it. The selection rule therefore stays fixed in the policy comparison.
+
+\section{Efficient Alternatives to Full Self-Attention}
+\label{sec:efficient-alternatives-to-full-self-attention}
+
+Efficient sequence models aim to reduce the cost of processing long histories. Low-rank attention compresses history into a smaller set of representations \cite{P042_LightSANs}, while linear attention changes the attention computation \cite{P044_LinRec}. Further work separates temporal and positional components in an efficient attention model \cite{P051_FuXiLinear}.
+
+Other alternatives use linear recurrent states \cite{P045_LRURec}, behaviour-dependent recurrent updates \cite{P046_RecBLR}, or selective state-space models \cite{P047_Mamba4Rec}. Further approaches use structured state-space duality \cite{P048_SSD4Rec} and incorporate temporal information into it \cite{P049_TiM4Rec}. Filtering and MLP models \cite{P043_FMLPRec} and autoencoder models \cite{P052_AutoSeqRec} provide additional alternatives.
+
+Full-sequence processing time, per-event update time, and state memory measure different costs. A fast full-sequence model does not necessarily support cheap incremental updates, and reported speedups do not establish a refresh-policy advantage. Reuse also depends on attention rules, normalization, and positional inputs.
+
+\section{Inference and User Representation Maintenance}
+\label{sec:inference-and-user-representation-maintenance}
+
+\subsection{Cached Representations and Incremental Updates}
+\label{sec:cached-representations-and-incremental-updates}
+
+Computing user representations offline reduces work at prediction time. \cite{P031_PinnerFormer} compares once-only, daily, and real-time inference. Its longer-term training objective reduces the relative Recall@10 loss from daily inference from 13.9\% to 8.3\%, but evaluation covers engagement over 14 days rather than the next item. This shows why the training objective stays fixed when comparing refresh policies. Other systems use offline embeddings \cite{P034_ARGUS} or combine them with recent activity \cite{P032_TransAct}.
+
+The closest work, \cite{P035_LongHistoryUserTransformers}, reports a 0.38 percentage-point reduction in its normalized log-loss gain after five days of embedding lag. It refreshes on ad clicks and runs a weekly batch update. However, it does not compare refresh policies at matched total compute budgets or test a learned refresh controller. Its CTR setting also includes request context and a recent-history encoder, so its tolerance to lag does not establish the same result for music next-item ranking.
+
+\cite{P024_MIMNUIC} instead updates fixed-size memory on behaviour events outside the request path. It reports serving latency and storage costs and tests asynchronous model-parameter updates; this differs from delaying history updates with fixed weights. Other approaches separate behaviour processing from requests \cite{P036_TransX} or maintain changing user and item states \cite{P054_JODIE}. Table~\ref{tab:maintenance-approaches} summarizes the closest maintenance approaches.
+
+\begin{table}[htbp]
 \centering
-\includegraphics[]{figs/images.png}
-\caption{One kernel at $x_s$ (\emph{dotted kernel}) or two kernels at
-$x_i$ and $x_j$ (\textit{left and right}) lead to the same summed estimate
-at $x_s$. This shows a figure consisting of different types of
-lines. Elements of the figure described in the caption should be set in
-italics, in parentheses, as shown in this sample caption.}
-\label{fig:secex}
-\end{figure}
+\caption{Comparison of User Representation Maintenance Approaches}
+\label{tab:maintenance-approaches}
+\footnotesize
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Work} & \textbf{Update mechanism} & \textbf{Staleness evaluation} & \textbf{Computational accounting} & \textbf{Limitation for this study} \\
+\midrule
+\cite{P031_PinnerFormer} & Daily batch embeddings & Once, daily, real-time & Inference frequency; no matched-cost policy comparison & Longer-term engagement objective \\
+\cite{P035_LongHistoryUserTransformers} & Click-triggered plus weekly refresh & Embedding lag and checkpoint age & Complexity and serving latency; no policy cost frontier & Advertising CTR; no learned refresh controller \\
+\cite{P024_MIMNUIC} & Event-driven memory update & Parameter synchronization, not skipped-event lag & Request latency and storage & Different state model; background updates still consume compute \\
+\cite{P037_HSTUMFALCON} & Shared history computation and KV reuse & No cache-age quality curve & Throughput across candidate counts & Does not establish reuse equivalence for shifted SASRec windows \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
-This description implies several essential properties of the task at hand:
-\begin{enumerate}
-    \item Watermark must contain all necessary information, but still, be placeable and recognizable even on smaller images. The produced watermark must be compact but have the possibility to store enough information. 
-    \item To prevent easy tampering, the watermark must be invisible to the naked eye (and, preferably, to basic image parsing tools). If malefactor does not know about the existence of watermark, they might not even try to remove it and disable it. 
-\end{enumerate}
+\subsection{Reuse of Computation}
+\label{sec:reuse-of-computation}
+
+Computation can be shared between candidates and requests through reuse of history states \cite{P037_HSTUMFALCON}. Cache admission and placement can reduce repeated prefix processing \cite{P038_RelayGR}, while block-based memory management can reduce KV-cache fragmentation \cite{P065_PagedAttentionvLLM}. Other methods reduce memory transfers during attention \cite{P064_FlashAttention} or retain initial tokens and a recent window to bound the attention cache \cite{P066_StreamingLLM}.
+
+These methods reduce different costs: \cite{P037_HSTUMFALCON} measures throughput when scoring many candidates, which does not by itself establish savings from delayed user-state refreshes.
+
+For the chosen SASRec-style encoder, exact KV reuse is conditional. Original SASRec truncates histories, left-pads short sequences, and uses learned positional embeddings \cite{P011_SASRec}. Appending an event can shift positions, while dropping an old event changes the context of retained states. A causal mask alone therefore does not ensure equivalence. Reuse is expected only for an append-only extension that preserves previous tokens, positional inputs, and attention dependencies at every layer, with fixed weights and dropout disabled.
+
+Full recomputation means rebuilding all states from the current retained history window using identical tokenization, positions, masks, and weights, then applying the same recent-history encoder and scoring head. The equivalence test compares hidden states and item scores in FP32 with absolute tolerance $10^{-5}$ and relative tolerance $10^{-4}$. It covers append, padding shifts, and window eviction; invalidated states are recomputed. Savings are reported only after this check, including the cost of invalidation. Approximate reuse is reported separately.
+
+\subsection{Refresh Policies and Adaptive Computation}
+\label{sec:refresh-policies-and-adaptive-computation}
+
+Refresh policies determine when user representations are updated. Previous work studies representation staleness and combines event-triggered and periodic updates \cite{P035_LongHistoryUserTransformers}. Related approaches adapt the input sequence length \cite{P053_SequenceAdaptationviaRL} or learn how many internal computation steps to use \cite{P068_AdaptiveComputationTime}.
+
+Policy-gradient methods provide one way to learn decisions from rewards \cite{P077_REINFORCE_Williams} and have also been applied to recommendation policies trained from historical interactions \cite{P078_TopK_OffPolicy_REINFORCE}. The proposed controller is a one-hidden-layer predictor using cache age, event count, and recent activity. It refreshes when predicted NDCG@10 gain per unit of refresh time exceeds a threshold selected on validation data for the target budget. It does not use the next-item label at prediction time. Its feature and decision costs count toward that budget; parameter count and training cost are reported separately. Improvement means higher test NDCG@10 than the best simple schedule within the same budget.
+
+\section{Datasets, Evaluation, and Reproducibility}
+\label{sec:datasets-evaluation-and-reproducibility}
+
+\cite{P058_Yambda5B} provides timestamped music interactions with implicit and explicit feedback. This allows recommendation quality to be studied as new events arrive. At each prediction, the model should only use information available before that point. Violating this order can introduce data leakage and produce misleading results \cite{P059_DataLeakageStudy}.
+
+The candidate set also affects measured quality. Metrics calculated using sampled candidates may differ from those calculated over the full catalog, so comparisons require a consistent candidate selection procedure \cite{P060_OnSampledMetrics}. Other studies compare simple and neural session-based methods \cite{P061_SessionEvaluationComparison}, examine differences between implementations and training settings \cite{P062_BERT4RecReplicability}, or show how weakly tuned baselines can distort conclusions \cite{P063_AreWeMakingProgress}.
+
+The primary evaluation ranks the full training-item catalog, which contains more than 100 items, with the same candidates for all policies. Previously listened tracks remain eligible. Events with targets outside this catalog are excluded, and their fraction is reported; sampled-candidate results, if used, are labelled separately. Quality is measured with NDCG@10 and Recall@100.
+
+Cache-age analysis pairs fresh and stale predictions at the same events, keeping weights, candidates, and recent-history inputs fixed. The per-event metric difference measures the loss relative to immediate refresh. Results are grouped by elapsed time and missed-event count and stratified by user activity measured before each prediction. Confidence intervals use user-level bootstrap sampling; raw accuracy differences between age groups are not interpreted as staleness effects.
+
+Cost is total processing time divided by the number of evaluated predictions on fixed hardware and batching settings. It includes initialization, background refreshes, recent-history encoding, scoring, cache handling, and controller overhead; memory is reported separately. Diagnostic fresh predictions used only for paired analysis are excluded from policy deployment cost. These experiments evaluate offline prediction quality; changes in user satisfaction require separate evaluation.
+
+\section{Synthesis and Research Gap}
+\label{sec:synthesis-and-research-gap}
+
+Prior work already establishes cached representations, staleness analysis, and hybrid refresh \cite{P031_PinnerFormer,P035_LongHistoryUserTransformers}. This study tests whether their conclusions transfer to music next-item prediction, where the target and interaction stream differ from longer-term engagement and advertising CTR. Table~\ref{tab:maintenance-approaches} identifies the remaining comparison limits.
+
+The contribution is a reproducible comparison of fixed-time, event-count, hybrid, and learned refresh policies at common total compute budgets on public music data. Paired fresh--stale predictions separate refresh-related loss from differences between evaluation events, while activity strata show where it is largest. The learned controller is useful only if its quality gain survives accounting for its overhead. KV-state reuse is a separate feasibility test against a precisely defined full recomputation, rather than an assumed source of savings.

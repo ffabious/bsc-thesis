@@ -21,7 +21,11 @@
 
 \usepackage[english]{babel}
 \usepackage[backend=biber,style=ieee,autocite=inline]{biblatex}
-\bibliography{ref.bib}
+\addbibresource{ref.bib}
+\AtEveryBibitem{%
+  \iffieldundef{doi}{}{\clearfield{url}}%
+  \iffieldundef{eprint}{}{\clearfield{url}}%
+}
 \DefineBibliographyStrings{english}{%
   bibliography = {References},}
 \usepackage{blindtext}
@@ -46,11 +50,12 @@
 \usepackage{graphicx}
 \graphicspath{{figs/}} %path to images
 \usepackage{array}
-\usepackage{multirow,array}
-\usepackage{caption}
+\usepackage{multirow}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage[font=singlespacing, labelfont=bf]{caption}
 \usepackage{subcaption}
-\usepackage{hyperref}
-\hypersetup{colorlinks=true, linkcolor=black, citecolor=black}
 \usepackage{paralist}
 \usepackage{listings}
 \usepackage{zed-csp}
@@ -62,13 +67,11 @@
 % \usepackage{t1enc}
 
 \usepackage{chngcntr}
-\usepackage{upgreek} 
+\usepackage{upgreek}
 \usepackage{bm}
-\usepackage{hyperref}
-\usepackage{booktabs}
-\usepackage{multirow}
-\usepackage{longtable}
-\usepackage[font=singlespacing, labelfont=bf]{caption}
+\usepackage{xurl}
+\urlstyle{same}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=black,urlcolor=black,filecolor=black]{hyperref}
 %Hints
 \newcommand\pic[1]{(Fig. \ref{#1})} %Ref on figure
 \newcommand\tab[1]{(Tab. \ref{#1})} %Ref on table
@@ -81,8 +84,10 @@
 }
 
 % \setcounter{secnumdepth}{4}
-\captionsetup[table]{labelfont={normalfont}, name={TABLE}, labelsep={newline}}
-\setlength{\parindent}{2em} 
+\counterwithout{table}{chapter}
+\renewcommand{\thetable}{\Roman{table}}
+\captionsetup[table]{labelfont={normalfont}, name={TABLE}, labelsep={newline}, justification=centering}
+\setlength{\parindent}{2em}
 \DeclareCaptionLabelSeparator{figSep}{.\quad}
 \captionsetup[figure]{labelfont={normalfont}, name={Fig.}, labelsep=period}
 \counterwithin{figure}{chapter}
@@ -143,13 +148,14 @@
 
 \include{chapters/chapter1}
 \include{chapters/chapter2}
-\include{chapters/chapter3}
-\include{chapters/chapter4}
-\include{chapters/chapter5}
-\include{chapters/chapter6}
+% Uncommented automatically by scripts/sync_marginalia.mjs once drafted in Marginalia:
+% \include{chapters/chapter3}
+% \include{chapters/chapter4}
+% \include{chapters/chapter5}
+% \include{chapters/chapter6}
 
 
 %% REFERENCES
 \printbibliography[heading=bibintoc,title={Bibliography cited}]
-\include{chapters/appex}
+% \include{chapters/appex}
 \end{document}
