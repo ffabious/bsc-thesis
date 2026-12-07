@@ -24,18 +24,18 @@ test('converts headings, citations, math, and cross-references cleanly', () => {
 test('converts GFM markdown tables with hidden Marginalia metadata comments to booktabs tabularx', () => {
   const cited = new Set();
   const md = [
-    '%% table: label=tab:demo; caption=Comparison of Methods %%',
+    '%% table: label=tab:demo; caption=Comparison of Methods; cols=3.0cm,X,X %%',
     '| Work | Mechanism | Limit |',
     '| --- | --- | --- |',
-    '| [@P031_PinnerFormer] | Daily batch | 14-day target |',
-    '| [@P035_LongHistoryUserTransformers] | Weekly & click | Ad CTR |',
+    '| PinnerFormer [@P031_PinnerFormer] | Daily batch | 14-day target |',
+    '| Long-History UT [@P035_LongHistoryUserTransformers] | Weekly & click | Ad CTR |',
   ].join('\n');
 
   const tex = markdownToLatex(md, { citedKeys: cited });
   assert.match(tex, /\\caption\{Comparison of Methods\}/);
   assert.match(tex, /\\label\{tab:demo\}/);
-  assert.match(tex, /\\begin\{tabularx\}\{\\textwidth\}\{l>\{\\raggedright\\arraybackslash\}X>\{\\raggedright\\arraybackslash\}X\}/);
-  assert.match(tex, /\\cite\{P031_PinnerFormer\} & Daily batch & 14-day target \\\\/);
+  assert.match(tex, /\\begin\{tabularx\}\{\\textwidth\}\{>\{\\raggedright\\arraybackslash\}p\{3\.0cm\}>\{\\raggedright\\arraybackslash\}X>\{\\raggedright\\arraybackslash\}X\}/);
+  assert.match(tex, /PinnerFormer \\cite\{P031_PinnerFormer\} & Daily batch & 14-day target \\\\/);
   assert.match(tex, /Weekly \\& click/);
   assert.equal(tex.includes('%%'), false);
 });

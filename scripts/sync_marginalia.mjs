@@ -163,9 +163,26 @@ function isTableSeparator(line) {
   return cells.length >= 2 && cells.every((c) => /^:?-{3,}:?$/.test(c));
 }
 
+function normalizeColSpec(rawCols) {
+  if (!rawCols) return null;
+  // Support clean comma-separated shorthand like "3.0cm,X,X,X,X" or "l,X,X"
+  if (rawCols.includes(',')) {
+    return rawCols
+      .split(',')
+      .map((part) => {
+        const c = part.trim();
+        if (c === 'X') return '>{\\raggedright\\arraybackslash}X';
+        if (/^\d+(?:\.\d+)?(?:cm|mm|in|pt|em)$/.test(c)) return `>{\\raggedright\\arraybackslash}p{${c}}`;
+        return c;
+      })
+      .join('');
+  }
+  return rawCols;
+}
+
 function renderLatexTable(headerCells, bodyRows, meta, citedKeys, tableIndex) {
   const ncols = headerCells.length;
-  let colSpec = meta?.cols;
+  let colSpec = normalizeColSpec(meta?.cols);
   if (!colSpec) {
     // Use narrow `l` for first column when rendered cells are short (count [@key] citations as ~5 chars like "[12]")
     const approxLen = (s) => String(s || '').replace(/\[@[^\]]+\]/g, '[12]').trim().length;
