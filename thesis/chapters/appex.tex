@@ -39,4 +39,6 @@ Fig.~\ref{fig:history-lag} uses the validation estimates in \path{reports/experi
 
 Fig.~\ref{fig:frontier} uses the paired measurement records in \path{reports/experiments/final-user-holdout/}. The file \path{policies.csv} gives each policy's actual refresh fraction, sampled refresh fraction, mean time and ranking metrics. The file \path{serving-results.json} contains the three block means for every measured path. Finally, \path{primary-comparison.csv} reports the same quality contrasts under each cache design because only the serving cost changes. The two cost rows for a contrast are a single statistical comparison.
 
+The results in Table~\ref{tab:prefix-counts} use \path{reports/experiments/aligned-kv/results.json}. The first timing pass is recorded in \path{initial.json} in the same directory. The diagnostic uses only validation windows and refresh flags. It requires no target labels. The frozen model's source and array checksums distinguish it from the student used in the synthetic tests.
+
 Running \path{scripts/plot_thesis_results.py} in the replay environment regenerates both figures without opening event data. The \path{scripts/build-thesis.sh} script compiles the document from the included figures using pdfLaTeX, Biber and latexmk.

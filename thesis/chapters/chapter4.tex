@@ -262,6 +262,9 @@ A separate exploratory experiment on \ceMain{} added four features derived from 
 \section{Reuse of Intermediate Attention States}
 \label{sec:kv-results}
 
+\subsection{Controlled Changes in Position and Context}
+\label{sec:kv-controls}
+
 The CPU prototype used the frozen seed-43 student, synthetic sequences of valid identifiers and five random seeds. Table~\ref{tab:kv} reports the number of final vectors satisfying~\eqref{eq:kv-tolerance}. The test also compared the explicit reference implementation with the encoder's ordinary forward pass on five right-aligned inputs. All five matched exactly.
 
 \begin{table}[htbp]
@@ -285,4 +288,31 @@ Fixed positions, eviction, two layers & 0/5 & 10.90 \\
 
 Appending to a prefix with unchanged positions matched the reference for all eight prefix lengths in every seed. Under the trained right alignment, appending one token shifted earlier positions and all five comparisons failed. Evicting a token while preserving positions isolated a second source of error. The one-layer model passed, while the two-layer model failed for every seed. Rebuilding the window passed the combined absolute and relative tolerance in all cases.
 
-The projected keys and values occupied $2\times2\times50\times64\times4=51\,200$ bytes per user at a full window, or 200 times the final vector payload. The current window update yielded no valid incremental path to benchmark. The experiment established a condition for numerical agreement and provided no estimate of a speedup for rolling updates.
+The projected keys and values occupied $2\times2\times50\times64\times4=51\,200$ bytes per user at a full window, or 200 times the final vector payload. The tests ruled out direct reuse of shifted entries in the trained encoder.
+
+\subsection{Aligned Prefixes in Listening Histories}
+\label{sec:aligned-prefix-results}
+
+The second implementation checked for identical prefixes in successive windows of the same listener. Table~\ref{tab:prefix-counts} reports how often matching positions allowed reuse on PV for \ceMain{}. The counts exclude the first refresh for each of the 824 active listeners. A common prefix could occur when several copies of the same track occupied the earliest positions in a window.
+
+\begin{table}[htbp]
+\centering
+\caption[Reuse Opportunities in the Validation Stream]{Aligned Prefixes at Subsequent Refreshes and Their Share of Nonpadding Positions}
+\label{tab:prefix-counts}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Rule & Refreshes & With prefix & Positions reused & Share \\
+\midrule
+Always & 112\,434 & 3\,090 & 13\,540 & 0.241\% \\
+Ten events & 12\,474 & 148 & 849 & 0.136\% \\
+$\mathrm{OR}(2,5\,\mathrm{min})$ & 66\,693 & 1\,775 & 7\,491 & 0.225\% \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+The numerical and timing checks used the always-refresh path. It had 113\,258 requests including initialization. Of the 3\,090 pairs with a nonempty common prefix, 75 had identical windows. All output vectors passed~\eqref{eq:kv-tolerance}. The maximum absolute error was $9.54\times10^{-6}$.
+
+An initial score check on 256 windows with a common prefix found 19 scores outside tolerance. Extending the same check to all 3\,090 eligible windows gave 152 such scores in 12 windows out of 754\,559\,460 scores examined. None belonged to the reference top 100. In two windows the order of tracks below the tenth position changed within the top 100. The first ten positions and membership of the top 100 agreed throughout. These checks used batches of 16 for catalog scoring and the same tie rule on both paths.
+
+The CPU timing experiment interleaved three single-request implementations in random order within each of 443 chronological blocks. Each path processed the entire stream after a 64-request warm-up. On one CPU thread, the ordinary encoder averaged 0.2993\,ms per update in the first run and 0.2546\,ms in the repeat. Explicitly projecting and rebuilding all keys and values took 0.2316 and 0.1983\,ms. The same implementation with prefix checks and reuse took 0.2328 and 0.1984\,ms. Neither run showed a saving from prefix reuse. These timings ended at the user vector and excluded the scoring operation.

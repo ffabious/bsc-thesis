@@ -1,0 +1,75 @@
+{
+  "split": "policy_valid",
+  "users": 824,
+  "policies": {
+    "always": {
+      "refreshes": 113258,
+      "initial": 824,
+      "subsequent": 112434,
+      "nonempty_prefix": 3090,
+      "unchanged_windows": 75,
+      "reusable_positions": 13540,
+      "nonpadding_positions": 5621583
+    },
+    "events_10": {
+      "refreshes": 13298,
+      "initial": 824,
+      "subsequent": 12474,
+      "nonempty_prefix": 148,
+      "unchanged_windows": 6,
+      "reusable_positions": 849,
+      "nonpadding_positions": 623697
+    },
+    "hybrid_2_300": {
+      "refreshes": 67517,
+      "initial": 824,
+      "subsequent": 66693,
+      "nonempty_prefix": 1775,
+      "unchanged_windows": 38,
+      "reusable_positions": 7491,
+      "nonpadding_positions": 3334567
+    }
+  },
+  "always": {
+    "checks": {
+      "rebuild": {
+        "within_tolerance": 113258,
+        "atol": 1e-05,
+        "rtol": 1e-05,
+        "max_absolute_error": 0.0
+      },
+      "reuse": {
+        "within_tolerance": 113258,
+        "atol": 1e-05,
+        "rtol": 1e-05,
+        "max_absolute_error": 9.5367431640625e-06
+      }
+    },
+    "score_check": {
+      "sample_windows": 256,
+      "items_per_window": 244194,
+      "max_absolute_error": 3.4332275390625e-05,
+      "scores_outside_tolerance": 19,
+      "atol": 1e-05,
+      "rtol": 0.0001
+    },
+    "within_tolerance": false,
+    "requests_per_path": 113258,
+    "warmup_per_path": 64,
+    "block_size": 256,
+    "blocks": 443,
+    "shuffle_seed": 42,
+    "mean_ms": {
+      "native": 0.2993080363859506,
+      "rebuild": 0.23161657380494094,
+      "reuse": 0.232779161975313
+    },
+    "time_scope": "CPU B=1 update from in-memory IDs through final vector, including cache maintenance. No item scoring."
+  },
+  "checkpoint_sha256": "dcb3b56d459928e44b4e18264f76a4f707c2203595ff91e7d130133fe9c994af",
+  "replay_sha256": "1455d1a4ffa0c532a706b4273ecdcb03d61c81dc85975a0d570ca2aa93e6d5ed",
+  "unknown_embedding_equals_initial": true,
+  "torch": "2.15.0",
+  "platform": "arm64",
+  "threads": 1
+}
