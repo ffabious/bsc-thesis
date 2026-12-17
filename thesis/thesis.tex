@@ -16,10 +16,10 @@
 %%%%% END %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% 
 
 \usepackage{atbegshi,picture}
-\usepackage[T1,T2A]{fontenc}
+\usepackage[T2A,T1]{fontenc}
 \usepackage[utf8]{inputenc}
 
-\usepackage[english]{babel}
+\usepackage[russian,english]{babel}
 \usepackage[backend=biber,style=ieee,autocite=inline]{biblatex}
 \addbibresource{ref.bib}
 \AtEveryBibitem{%
@@ -28,7 +28,6 @@
 }
 \DefineBibliographyStrings{english}{%
   bibliography = {References},}
-\usepackage{blindtext}
 
 \usepackage{pdfpages}
 \newenvironment{bottompar}{\par\vspace*{\fill}}{\clearpage}
@@ -61,7 +60,7 @@
 \usepackage{zed-csp}
 \usepackage{fancyhdr}
 \usepackage{csquotes}
-\usepackage{color}
+\usepackage{xcolor}
 % \usepackage{anyfontsize}
 % \usepackage{mathptmx}
 % \usepackage{t1enc}
@@ -73,6 +72,13 @@
 \urlstyle{same}
 \usepackage{microtype}
 \usepackage[colorlinks=true,linkcolor=black,citecolor=black,urlcolor=black,filecolor=black]{hyperref}
+\input{metadata}
+\hypersetup{
+  pdftitle={\thesisTitle},
+  pdfauthor={\thesisAuthor},
+  pdfsubject={Bachelor's thesis, Innopolis University},
+  pdfkeywords={sequential recommendation, user representation, cache refresh, SASRec, Yambda}
+}
 %Hints
 \newcommand\pic[1]{(Fig. \ref{#1})} %Ref on figure
 \newcommand\tab[1]{(Tab. \ref{#1})} %Ref on table
@@ -87,11 +93,27 @@
 % \setcounter{secnumdepth}{4}
 \counterwithout{table}{chapter}
 \renewcommand{\thetable}{\Roman{table}}
+\makeatletter
+% Leave enough space for Roman table numbers in the appendices.
+\renewcommand*\l@table{\@dottedtocline{1}{1.5em}{3.1em}}
+\makeatother
 \captionsetup[table]{labelfont={normalfont}, name={TABLE}, labelsep={newline}, justification=centering}
 \setlength{\parindent}{2em}
 \DeclareCaptionLabelSeparator{figSep}{.\quad}
 \captionsetup[figure]{labelfont={normalfont}, name={Fig.}, labelsep=period}
-\counterwithin{figure}{chapter}
+\counterwithout{figure}{chapter}
+\counterwithout{equation}{chapter}
+\DeclareCaptionLabelFormat{thesisfigure}{#1\quad#2}
+\captionsetup[figure]{labelformat=thesisfigure}
+\setlength{\emergencystretch}{1em}
+\setlength{\textfloatsep}{16pt plus 3pt minus 3pt}
+\renewcommand{\topfraction}{.85}
+\renewcommand{\bottomfraction}{.70}
+\renewcommand{\textfraction}{.12}
+\renewcommand{\floatpagefraction}{.70}
+\clubpenalty=5000
+\widowpenalty=5000
+\displaywidowpenalty=5000
 
 % \usepackage{titlesec}
 % \titleformat{\section}[hang]{\fontsize{20}{24}\selectfont\filcenter}{\Roman{section}}{1em}{}
@@ -102,6 +124,13 @@
 % \titlespacing{\paragraph}{2em}{1em}{1em}
 
 \usepackage{placeins} % for \FloatBarrier
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\newcommand{\ndcg}{\mbox{NDCG@10}}
+\newcommand{\recall}{\mbox{Recall@100}}
+\newcommand{\ceLong}{\mbox{CE50}}
+\newcommand{\ceRecent}{\mbox{CE2}}
+\newcommand{\ceMain}{\mbox{CE1k}}
 
 \pagestyle{fancyplain}
 
@@ -126,37 +155,39 @@
    \begin{flushleft}\raggedleft #1\end{flushleft}
 }
 
+\newcommand{\abstractheading}[2]{%
+  \chapter*{#1}
+  \markboth{#2}{#2}
+  \addcontentsline{toc}{chapter}{#2}
+}
+
 \begin{document}
 
-\includepdf[pages=-]{title.pdf}
-\tableofcontents
-\listoftables
-\listoffigures
-\newpage
-
-
+\IfFileExists{title.pdf}{\includepdf[pages=-]{title.pdf}}{\input{title-draft}}
+\begingroup
+  \setstretch{1.28}
+  \tableofcontents
+  \clearpage
+  \setstretch{1.15}
+  \listoftables
+  \listoffigures
+  \clearpage
+\endgroup
 \include{chapters/abstract}
-\setcounter{page}{7}
-% set manually the number, from which Chapter 1 starts!
-% Why do we put 7 in this case?
-% Title page - page 1
-% Contents - page 2, page 3
-% List of tables - page 4
-% List of figures - page 5
-% Abstract - page 6
-% Chapter 1 - page 7
-% In your thesis the counter number can be different, please count carefully and insert the corresponding number.
+\include{chapters/abstract-ru}
 
 \include{chapters/chapter1}
 \include{chapters/chapter2}
-% Uncommented automatically by scripts/sync_marginalia.mjs once drafted in Marginalia:
-% \include{chapters/chapter3}
-% \include{chapters/chapter4}
-% \include{chapters/chapter5}
-% \include{chapters/chapter6}
+\include{chapters/chapter3}
+\include{chapters/chapter4}
+\include{chapters/chapter5}
+\include{chapters/chapter6}
 
-
-%% REFERENCES
-\printbibliography[heading=bibintoc,title={Bibliography cited}]
-% \include{chapters/appex}
+\begingroup
+  \setstretch{1.17}
+  \AtNextBibliography{\raggedright\interlinepenalty=10000}
+  \printbibliography[heading=bibintoc,title={References}]
+  \clearpage
+\endgroup
+\include{chapters/appex}
 \end{document}

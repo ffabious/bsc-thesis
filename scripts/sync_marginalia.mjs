@@ -479,7 +479,7 @@ function renderChapterFile(spec, matchedNotes, meta, citedKeys) {
   const bodyTex = markdownToLatex(combinedBody, { citedKeys }).trim();
 
   if (spec.mode === 'abstract') {
-    return `${header.join('\n')}\\begin{abstract}\n\n${bodyTex}\n\\end{abstract}\n`;
+    return `${header.join('\n')}\\abstractheading{Abstract}{Abstract}\n\n\\begin{spacing}{1.3}\n${bodyTex}\n\\end{spacing}\n`;
   }
   if (spec.mode === 'appendix') {
     return `${header.join('\n')}\\appendix\n\n${bodyTex}\n`;
@@ -602,11 +602,16 @@ export async function runSync(argv = process.argv.slice(2)) {
     const matched = matchNotesForChapter(notebook.notes || [], spec);
     if (!matched.length) continue;
 
-    const outPath = path.join(thesisDir, spec.output);
+    const chapter = path.join(thesisDir, spec.output);
+    // Keep an incoming copy for comparison when the manuscript has moved
+    // ahead of the notebook. Removing the marker restores normal import.
+    const local = fs.existsSync(chapter) && /^% Maintained in LaTeX\.$/m.test(fs.readFileSync(chapter, 'utf8'));
+    const outPath = local ? path.resolve(thesisDir, '../build/marginalia', spec.output) : chapter;
     const rendered = renderChapterFile(spec, matched, meta, citedKeys);
     const prev = fs.existsSync(outPath) ? fs.readFileSync(outPath, 'utf8') : null;
     const changed = prev !== rendered;
-    syncedChapters.push({ output: spec.output, notes: matched.map((n) => n.title), changed });
+    const output = local ? `${path.relative(REPO_ROOT, outPath)} (local chapter preserved)` : spec.output;
+    syncedChapters.push({ output, notes: matched.map((n) => n.title), changed });
 
     if (changed) {
       changedFiles.push(outPath);
@@ -615,6 +620,8 @@ export async function runSync(argv = process.argv.slice(2)) {
         fs.writeFileSync(outPath, rendered, 'utf8');
       }
     }
+
+    if (local) continue;
 
     // Ensure synced chapter is active in thesis.tex (uncomment `% \include{chapters/...}` if commented)
     const thesisTexPath = path.join(thesisDir, 'thesis.tex');

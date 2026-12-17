@@ -1,0 +1,28 @@
+{
+  "split": "model_valid",
+  "data_manifest_sha256": "6424f7b7b4b4108666d84ec4b69d733c41b7682a90d49dcc497e50e8991bdc39",
+  "targets": 100809,
+  "users": 806,
+  "candidate_items": 244194,
+  "immediate_repeats": 4293,
+  "most_popular": {
+    "ndcg@10": 0.011260981412621263,
+    "recall@100": 0.056096181888521855
+  },
+  "last_then_popular": {
+    "ndcg@10": 0.04534208697897182,
+    "recall@100": 0.08211568411550556
+  },
+  "untrained": {
+    "ndcg@10": 0.04258846958104598,
+    "recall@100": 0.04300211290658572
+  },
+  "sasrec-1k-joint-bce": {
+    "ndcg@10": 0.045040163518940426,
+    "recall@100": 0.2595601583191977
+  },
+  "sasrec-1k-full-ce": {
+    "ndcg@10": 0.0636212256616733,
+    "recall@100": 0.25197155015921197
+  }
+}

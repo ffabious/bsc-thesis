@@ -1,0 +1,128 @@
+{
+  "paths": {
+    "always": {
+      "mean_ms": 2.18410104960356,
+      "median_ms": 2.150416,
+      "p95_ms": 2.533208,
+      "p99_ms": 2.932233059999996,
+      "refresh_ms": 2.18410104960356,
+      "hit_ms": null,
+      "refreshes": 113258,
+      "refresh_fraction": 1.0,
+      "quality": {
+        "ndcg@10": 0.037704724608577316,
+        "recall@100": 0.20074639525021204,
+        "hit@1": 0.0183206106870229
+      },
+      "sampled_mean_ms": 1.9760032958984377,
+      "difference_in_refresh_count": 0,
+      "top10_contribution_differences": 0,
+      "recall_contribution_differences": 0,
+      "action_mismatches": 0,
+      "rank_mismatches_through_100": 2,
+      "max_rank_change_through_100": 1
+    },
+    "events_3": {
+      "mean_ms": 0.7964642948754171,
+      "median_ms": 0.002459,
+      "p95_ms": 2.3612212999999995,
+      "p99_ms": 2.6736191199999992,
+      "refresh_ms": 2.1893129984931705,
+      "hit_ms": 0.0017262102424007101,
+      "refreshes": 41146,
+      "refresh_fraction": 0.36329442511787247,
+      "quality": {
+        "ndcg@10": 0.035074492590139214,
+        "recall@100": 0.19285270002827254,
+        "hit@1": 0.017381962114786542
+      },
+      "sampled_mean_ms": 0.719326171875,
+      "difference_in_refresh_count": 0,
+      "top10_contribution_differences": 0,
+      "recall_contribution_differences": 0,
+      "action_mismatches": 0,
+      "rank_mismatches_through_100": 0,
+      "max_rank_change_through_100": 0
+    },
+    "time_240": {
+      "mean_ms": 1.0879893515248371,
+      "median_ms": 0.00475,
+      "p95_ms": 2.41175,
+      "p99_ms": 2.716928879999997,
+      "refresh_ms": 2.184413322067277,
+      "hit_ms": 0.0017791944669033643,
+      "refreshes": 56364,
+      "refresh_fraction": 0.4976602094333292,
+      "quality": {
+        "ndcg@10": 0.03610399187331268,
+        "recall@100": 0.1947639242295731,
+        "hit@1": 0.01786824992931863
+      },
+      "sampled_mean_ms": 0.9824405107421874,
+      "difference_in_refresh_count": 0,
+      "top10_contribution_differences": 0,
+      "recall_contribution_differences": 0,
+      "action_mismatches": 0,
+      "rank_mismatches_through_100": 2,
+      "max_rank_change_through_100": 1
+    },
+    "age/q040": {
+      "mean_ms": 0.8146894859082802,
+      "median_ms": 0.023042,
+      "p95_ms": 2.367208,
+      "p99_ms": 2.6757260599999997,
+      "refresh_ms": 2.1999991727165287,
+      "hit_ms": 0.014707245358441161,
+      "refreshes": 41461,
+      "refresh_fraction": 0.36607568560278303,
+      "quality": {
+        "ndcg@10": 0.033982030859540074,
+        "recall@100": 0.18880407124681933,
+        "hit@1": 0.016398077466779758
+      },
+      "sampled_mean_ms": 0.7351133212890625,
+      "difference_in_refresh_count": 0,
+      "top10_contribution_differences": 0,
+      "recall_contribution_differences": 0,
+      "action_mismatches": 0,
+      "rank_mismatches_through_100": 1,
+      "max_rank_change_through_100": 1
+    },
+    "informed/q040": {
+      "mean_ms": 0.8701408313231738,
+      "median_ms": 0.042958,
+      "p95_ms": 2.40054115,
+      "p99_ms": 2.721065499999998,
+      "refresh_ms": 2.2166121033637323,
+      "hit_ms": 0.026043220796943232,
+      "refreshes": 43642,
+      "refresh_fraction": 0.38533260343640185,
+      "quality": {
+        "ndcg@10": 0.03766152699039185,
+        "recall@100": 0.19505795872208087,
+        "hit@1": 0.01897653378569409
+      },
+      "sampled_mean_ms": 0.7795290107421875,
+      "difference_in_refresh_count": 0,
+      "top10_contribution_differences": 0,
+      "recall_contribution_differences": 0,
+      "action_mismatches": 0,
+      "rank_mismatches_through_100": 2,
+      "max_rank_change_through_100": 1
+    }
+  },
+  "trace_sha256": "9706c4715f9e92485438c1bdab8eed60250c3f6e3a84bb2397f52dd1e3ecc202",
+  "selection_sha256": "c889226df8484c0772b66434400de7f9517f9cf1568711f6b846d1ad1e70eacc",
+  "system": "ce1k",
+  "requests": 113258,
+  "targets": 88425,
+  "users": 824,
+  "queries_sha256": "1455d1a4ffa0c532a706b4273ecdcb03d61c81dc85975a0d570ca2aa93e6d5ed",
+  "clock_checks": 1155,
+  "split": "policy_valid",
+  "timing": "CPU B=1 live user caches, FP32",
+  "blocks": 443,
+  "warmup": 64,
+  "threads": 4,
+  "seed": 42
+}

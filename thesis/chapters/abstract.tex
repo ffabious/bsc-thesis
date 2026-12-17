@@ -1,6 +1,7 @@
 % !TEX root = ../thesis.tex
-\begin{abstract}
-% skip one line to make the abstract start with indent
+% Maintained in LaTeX.
+\abstractheading{Abstract}{Abstract}
 
-My abstract starts from here.
-\end{abstract}
+\begin{spacing}{1.3}
+Caching a listener's representation reduces computation but delays the use of recent plays. Evidence from advertising and long-term engagement offers limited guidance on when to refresh recommendations for the next track. This study evaluated refresh decisions by replaying timestamped Yambda-50M histories and measuring the work needed to return 100 tracks. A one-day delay reduced normalized discounted cumulative gain at rank ten (NDCG@10) by 51.5\% in a pilot. Keeping a second encoder of the latest two plays fresh reduced the loss to 29.6\%. Three disjoint groups of listeners then tested different ways to maintain recommendations. A controller using cache age and activity showed no consistent advantage over simple rules. A controller that also examined recent tracks and the saved ranking improved NDCG@10 over refreshing every three plays for two recommenders. Direct reuse of attention states changed the rolling-window encoder output. The last experiment combined selective refreshes with a memory of up to 512 earlier personal transitions. On 168\,070 eligible plays, NDCG@10 rose from 0.1021 to 0.1174 and recall at rank 100 rose from 0.2379 to 0.2800 relative to the same history ranker refreshed on every request without extra memory. Mean local processing time fell by 48.8\%, while the 95th percentile rose by 19.4\%. The gain came from tracks heard before the current window. Fewer previously unobserved tracks were retrieved, limiting the benefit for music discovery.
+\end{spacing}

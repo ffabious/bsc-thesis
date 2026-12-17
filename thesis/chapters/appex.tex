@@ -1,7 +1,113 @@
 % !TEX root = ../thesis.tex
+% Maintained in LaTeX.
 \appendix
-\chapter{Extra Stuff}
-\blindtext
+\chapter{Reproduction Details}
+\label{app:reproduction}
 
-\chapter{Even More Extra Stuff}
-\blindtext
+\section{Data and Model Identity}
+\label{sec:replication-inputs}
+
+The data source was the \path{flat/50m/multi_event.parquet} file at the Yambda revision cited in \cite{YambdaCard}. The preparation code preserved the original row number as the event identifier. It retained playback percentages greater than 100, since these pass the same positive-listen test as any percentage above 50. The catalog filter used the identifiers in the published audio table. The user and item mappings were built before constructing training examples.
+
+The development sample was ordered by the SHA-256 digest of the decimal seed 42, a colon and the decimal user identifier, encoded as UTF-8. Cohorts A, B and C used the same ordering with seeds 20261114, 20261217 and 2026121701, respectively. Each draw excluded all development listeners and the earlier test cohorts. The training-time filter was applied before sampling. The bootstrap seed was 42.
+
+The accompanying \href{https://github.com/ffabious/bsc-thesis}{thesis repository} contains preparation code, training configurations and aggregate results. For each test, a protocol in the version history identifies the vocabulary, models, thresholds, excluded listeners and primary comparisons. Table~\ref{tab:cohort-revisions} gives the revisions that recorded those choices and the first results. The identifiers in the last two columns link to the corresponding files.
+
+\begin{table}[!htbp]
+\centering
+\caption[Evaluation Cohorts and Repository Revisions]{Listeners, Eligible Targets and Repository Revisions for the Three Tests}
+\label{tab:cohort-revisions}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrll@{}}
+\toprule
+Cohort & Selected & Active & With targets & Targets & Protocol & Results \\
+\midrule
+A & 256 & 249 & 236 & 40\,638 & \href{https://github.com/ffabious/bsc-thesis/blob/b590e789872656c61476694ee779049ca29fd959/reports/experiments/final-user-holdout/protocol.json}{\texttt{b590e78}} & \href{https://github.com/ffabious/bsc-thesis/tree/ddb4f39ffbd3852ee8d18f08fad133e7ea1ff16f/reports/experiments/final-user-holdout}{\texttt{ddb4f39}} \\
+B & 1\,024 & 1\,011 & 975 & 161\,963 & \href{https://github.com/ffabious/bsc-thesis/blob/f10ae7365db7d67a1442e2963dc843ecd933760f/reports/experiments/independent-listeners/protocol.json}{\texttt{f10ae73}} & \href{https://github.com/ffabious/bsc-thesis/blob/2a94d008f9cebd951683ee4fe01d24e3e914ea89/reports/experiments/independent-listeners/results.json}{\texttt{2a94d00}} \\
+C & 1\,024 & 1\,009 & 963 & 168\,070 & \href{https://github.com/ffabious/bsc-thesis/blob/97e16f6533b8c467392a9bac80cacdb7640a424d/reports/experiments/memory-transfer/protocol.json}{\texttt{97e16f6}} & \href{https://github.com/ffabious/bsc-thesis/blob/0173a664038b9a6805447afbfdd1d3c91884e1d5/reports/experiments/memory-transfer/results.json}{\texttt{0173a66}} \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+The environment used Python 3.14, DuckDB 2.0.0, NumPy 2.5.4 and PyTorch 2.15.0. The compact memory implementation used C++17 and Apple Clang 17. A fresh training run need not reproduce a checkpoint byte for byte. The stored checksums identify the models used in the comparisons. The repository includes the small ranking and decision networks but excludes raw histories, per-event ranks and encoder weights. The aggregate results suffice to reproduce the figures. Recomputing individual rankings requires the corresponding local inputs.
+
+\section{Schedule Grid and Controller Thresholds}
+\label{sec:replication-grid}
+
+The initial grid comprised always refreshing, refreshing only at initialization, ten event thresholds, eight time thresholds and their 80 pairwise disjunctions. The event thresholds were
+\[
+  K\in\{2,5,10,20,25,50,60,120,240,480\}.
+\]
+The time thresholds in minutes were
+\[
+  T\in\{5,30,60,120,180,360,720,1440\}.
+\]
+An extension on the development data added thresholds of three and four listens, time thresholds of three and four minutes, and the two rules $\mathrm{OR}(3,5\,\mathrm{min})$ and $\mathrm{OR}(4,5\,\mathrm{min})$. These six additions yielded the 106 simple policies used in cohort~A. All scheduled checks took place on request. The counter reset to the current strict-past history size at each refresh.
+
+Candidate controller thresholds came from the weighted empirical distribution of training predictions at probabilities $0$, $0.10$, $0.25$, $0.50$, $0.75$, $0.90$, $0.95$, $0.99$ and $1$. Duplicate thresholds were removed. The two retained controller settings used thresholds of approximately 0.01852965 and 0.00671705. The saved protocol contains their full precision.
+
+For the secondary expected mixtures, the lower setting assigned a user to the four-event rule with probability 0.045604 and otherwise to the ten-event rule. The higher setting assigned the three-minute rule with probability 0.815860 and otherwise the two-event rule. These probabilities were computed on the CT tuning period and remained unchanged on cohort~A. The expected metric is a weighted average over the two policies' contributions for each target.
+
+The later controller grid added probabilities 0.40, 0.60, 0.70, 0.80 and 0.85. For cohort~B, the extended controller used thresholds of approximately 0.00451812 for \ceMain{} and 0.04501848 for the history ranker. The former mixture assigned $\mathrm{OR}(25,5\,\mathrm{min})$ with probability 0.328687 and otherwise the three-event rule. The latter assigned $\mathrm{OR}(60,5\,\mathrm{min})$ with probability 0.991884 and otherwise the ten-event rule. Cohort~C used the same threshold for the history ranker.
+
+For the matched three-request blocks, the full and masked networks used seed 42. The additional paired runs used 7, 17, 73 and 137. Each run selected a separate threshold on CT. The cyclic shift analysis included each possible starting interval exactly once per listener, even when two shifts gave the same sequence of ages.
+
+\section{Eligibility for the Later Comparisons}
+\label{sec:replication-gates}
+
+The protocol for cohort~B reserved four primary comparisons. The learned reranker of the ten-event cache could enter this family only after a positive lower bound for its paired 95\% \ndcg{} interval against the simple rule selected on CT. If the measured cost on PV exceeded that rule's cost by more than 5\%, the reranker also had to beat both simple rules bracketing its cost, with positive lower bounds. The measured times on PV were 0.3382\,ms for reranking and 0.2340\,ms for returning the ten-event cache. The intervals against the ten-event and four-event rules had lower bounds of 0.059458 and 0.055536. The reranker therefore qualified through the second condition. The restricted two-encoder mixture entered only as a secondary comparison after its interval against the ten-event cache had a positive lower bound on PV.
+
+The follow-up checks of protected positions and direct personal ranking used development data. In particular, the plan for direct ranking required an improvement over the fresh history ranker with 512 entries in at least one of the two main metrics, with a positive lower bound and lower mean time, before considering another independent test. Neither direct rule using a personal successor met the quality condition. The selective rule in Section~\ref{sec:selective-ranker} was a subsequent exploratory analysis.
+
+\section{Schedules for the Two-Encoder Pilot}
+\label{sec:replication-dual}
+
+The earlier pilot selected a short-branch weight separately for each refresh rule. The weight was 0.4 for constant recomputation and 0.7 for updating the long branch only at initialization. A direct comparison under those settings changes both the schedule and the scoring function. The additional replay in Section~\ref{sec:dual-refresh} fixed the weight at 0.4 for every request and every rule.
+
+Only the two controllers required fitting. The archived training ranks for the 100 original schedules supplied 389\,484 distinct request--state pairs during fitting and 104\,324 during early stopping. Both controllers used an 18-input network with 32 units in each of two hidden layers. The age and activity version set the last ten inputs to zero. On the final four days of CT, each constrained schedule made 6\,073 updates over 17\,825 requests in complete blocks and initializations. The best constant position was the second request in each block. The reduced and extended controllers selected thresholds at the 25th and 70th percentiles, respectively.
+
+The replay used the same blocks of three requests as in Section~\ref{sec:matched-timing}. The extended controller could inspect the list produced at the last long-branch refresh. On a hit, the scoring function still used both embedding tables and the current short representation. The old list supplied decision features only. The timing included decisions and all the computations needed to return 100 identifiers. Each of the six policies processed the entire PV stream on four CPU threads. The order of the policies was randomized in blocks of 256 requests after a separate 64-request warm-up.
+
+
+\begin{table}[!htbp]
+\centering
+\caption[Fixed-Weight Schedules for the Pilot Mixture]{Quality and CPU Time for the Two-Encoder Pilot With a Fixed Weight of 0.4 on the Fresh Short Branch}
+\label{tab:dual-refresh}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Long branch & Updates & \ndcg{} & \recall{} & Mean (ms) & p95 (ms) \\
+\midrule
+Always & 29\,914 & 0.063086 & 0.259853 & 4.9323 & 6.0617 \\
+Initial only & 216 & 0.042447 & 0.211764 & 4.2793 & 5.4170 \\
+$\mathrm{OR}(2,5\,\mathrm{min})$ & 17\,930 & 0.061266 & 0.259041 & 4.6811 & 5.8765 \\
+\midrule
+Second request & 10\,118 & 0.058355 & 0.258699 & 4.4822 & 5.6559 \\
+Age and activity & 10\,162 & 0.059121 & 0.258485 & 4.5492 & 5.7747 \\
+Extended & 10\,090 & 0.059654 & 0.256476 & 4.5768 & 5.7688 \\
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\begin{minipage}{.96\linewidth}
+\footnotesize\singlespacing
+Quality covers 23\,394 targets and timing covers 29\,914 requests. The last three rows include incomplete final blocks. The matched-count analysis in Section~\ref{sec:dual-refresh} excludes these blocks.
+\end{minipage}
+\end{table}
+
+\FloatBarrier
+\section{From Aggregate Results to Figures}
+\label{sec:replication-figures}
+
+Table~\ref{tab:ranker-controls} combines the stored model validation logs with the two deterministic rankings in \path{reports/experiments/validation-baselines.json}. The script \path{scripts/diagnostics/validation_baselines.py} reads only the training and model validation event files.
+
+Fig.~\ref{fig:history-lag} uses the validation estimates in \path{reports/experiments/hybrid-staleness/results.json}. The reference encoder, fixed short-branch weight and lagged input arrays are linked by checksums to the pilot. For each target, the analysis compares the fresh and delayed contributions separately for each model and then subtracts the two losses. The rank transitions in Table~\ref{tab:rank-crossings} use the same target identifiers.
+
+Fig.~\ref{fig:frontier} uses the paired measurement records in \path{reports/experiments/final-user-holdout/}. The file \path{policies.csv} gives each policy's actual refresh fraction, sampled refresh fraction, mean time and ranking metrics. The file \path{serving-results.json} contains the three block means for every measured path. Finally, \path{primary-comparison.csv} reports the same quality contrasts under each cache design because only the serving cost changes. The two cost rows for a contrast are a single statistical comparison.
+
+The results in Table~\ref{tab:prefix-counts} use \path{reports/experiments/aligned-kv/results.json}. The first timing pass is recorded in \path{initial.json} in the same directory. The diagnostic uses only validation windows and refresh flags. It requires no target labels. The frozen model's source and array checksums distinguish it from the student used in the synthetic tests.
+
+Fig.~\ref{fig:controller-effects} uses the policy comparisons in \path{reports/experiments/independent-listeners/results.json}. The history ranker is called H11 in the experiment records. H9 denotes the restricted two-encoder mixture, H10 the reranking network applied to the expanded encoder list, and H12 the history ranker with remaining places filled from that list. Fig.~\ref{fig:memory-shift} uses the third primary pair in \path{reports/experiments/memory-transfer/results.json}. The extra memory is applied to a copy of the ranked output after the refresh decision.
+
+Running \path{scripts/plot_thesis_results.py} in the replay environment regenerates all four data plots without opening event data. The examples in Figs.~\ref{fig:history-cutoff} and~\ref{fig:memory-example} are drawn directly in LaTeX. The \path{scripts/build-thesis.sh} script compiles the document from the included figures using pdfLaTeX, Biber and latexmk.

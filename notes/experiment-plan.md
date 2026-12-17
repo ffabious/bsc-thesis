@@ -1,6 +1,8 @@
 # План экспериментов
 
-Обновлено: 14 ноября 2026. Основа: [пропозал](../docs/proposal/proposal-snapshot.md) и обсуждение протокола. Все вычисления, хранение, обучение и оценка выполняются локально. Облачные GPU, Colab и внешние вычислительные сервисы не используются. Разрешена загрузка открытого датасета и зависимостей.
+Обновлено 17 декабря 2026 года. Основа — [пропозал](../docs/proposal/proposal-snapshot.md) и обсуждение протокола. Все вычисления, хранение, обучение и оценка выполняются локально. Облачные GPU, Colab и внешние вычислительные сервисы не используются. Разрешена загрузка открытого датасета и зависимостей.
+
+[Указатель сравнений и воспроизведения](../reports/experiments/maintenance-studies.md) разделяет данные разработки и три группы для последовательных проверок. Предыдущие записи об отсутствии выигрыша у контроллера относятся к первой серии с возрастом и активностью. Позднее проверены другие входы и способ хранения истории.
 
 Текущая машина: Apple M3 Pro, 12 CPU, 36 GiB объединённой памяти. Первый этап использует CPU; возможность локального ускорения обучения через MPS проверяется на втором этапе. До замеров не обещаем обучение на всех событиях Yambda-50M.
 
@@ -53,9 +55,16 @@
 | 2ak. Item-feature controller probe — выполнен |4 поля сверхage/activity8, frozen CE1k ID table/train counts, MLP1505 params; gate≥1% early MSE до replay, опубликован до обучения. |0.121% improvement<1%, best2/7; новый replay/serving не запущен.25 тестов, same examples/labels, source hashes, Torch/NumPy/gate checks. Не является PV NDCG сравнением. [Отчёт](../reports/experiments/content-controller-probe.md). |
 | 3. Основная архитектура — выполнен в проверенном объёме | Long/recent encoders, score ensembles, native recent2, warm/cold distillation, single-teacher/T controls и парные seeds проверены в2s–2ab. Для maintenance зафиксированы готовые CE/student weights. | Recall-прирост student повторился в двух seeds; NDCG43 CI выше0, NDCG42 CI включает0. Систематической устойчивости student к staleness нет. Это не установленный quality ceiling или доказательство для всех encoder architectures. |
 | 4. Устаревание — выполнен | Fixed time/event lags на одних events, paired fresh losses, repeat/activity slices, четыре CE/student encoders; дополнительно frozen user-holdout policies. | Суточный fixed lag теряет около половины PV NDCG; на новой user cohort TTL24h loss44.1%. Разные lag/TTL contracts не смешиваются; logged histories фиксированы, online response не моделируется. |
+| 4a. Устаревание в двухветвевой модели — выполнен | На тех же 23 394 событиях PV вес короткой ветви зафиксирован по свежей модели на CT. Меняется только доступная длинная история. | При суточном отставании NDCG@10 снизилась на 29,6% у смеси и на 51,5% у длинной ветви. [Парные интервалы и сравнение с короткой ветвью](../reports/experiments/hybrid-staleness.md). |
 | 5. Простые политики и serving — выполнен | Native long/recent/hybrid paths, dense106 rules, vector и static-list contracts. CT-only choices, descriptive heldout frontiers; direct complete serving заменяет провалившиеся additive estimates. | Top100-cache обязателен для fixed-full-catalog long-only; другие contracts отдельно. Frozen CT hybrid в user holdout59.7% list cost/99.4% NDCG point retention, без non-inferiority claim. |
 | 6. Контроллер — серия завершена | Ridge/MLP, два MLP seeds, CT8/2/4, future5 label, transfer student42/CE1k и frozen user-holdout. Item-cue probe остановлен по заранее заданному early MSE gate. | Общий gain не подтверждён. High-mode final NDCG97.5% CI ниже0; Recall ниже simple в обеих точках. Item cues0.121% MSE<1% gate не оцениваются как PV quality result. Новые classes/objectives требуют отдельного исследования. |
 | 7. Итоговая проверка первой серии — H7 выполнен | Frozen protocol b590e78, user-disjoint cohort, prespecified family и direct costs. | Controller win не подтвердился. Старый development test и новый user-holdout явно разделены. Следующие development hypotheses не используют новый holdout для подбора и потребуют отдельной проверки. |
+| 8. H9–H14, отбор и обновление списка | Пересортировка сохранённых кандидатов, ранжировщик по истории, контроллер с признаками из выдачи. | [Оценка на валидации](../reports/experiments/cache-informed.md). Для проверки новых гипотез зафиксирована отдельная группа. |
+| 9. H15, группа B | Четыре основные разности NDCG@10, 161 963 цели. | [Результаты](../reports/experiments/independent-listeners.md). Выигрыш над тремя событиями по NDCG@10 у обоих рекомендателей. |
+| 10. H16–H18, механизм выбора времени | Непрерывная обработка, одинаковые квоты, циклические сдвиги. | [Пять парных инициализаций](../reports/experiments/matched-refresh-blocks.md) и [контроль распределения возраста](../reports/experiments/refresh-rotation.md). Только PV. |
+| 11. H19–H20, личная память и группа C | Три расписания и три ёмкости памяти. Шесть основных разностей на 168 070 целях. | [Измерения и разбор по целям](../reports/experiments/memory-transfer.md). Выигрыш на старых повторах при потерях на новых треках. |
+| 12. H21–H24, ограничения и простые альтернативы | Компактная реализация, защита позиций, прямое ранжирование по давности и переходам, выборочный вызов сети. | [Простые правила](../reports/experiments/personal-baselines.md) не прошли критерий дополнительной независимой оценки. [Выбор ветви](../reports/experiments/selective-ranking.md) проверен на PV. |
+| 13. Контроль исходной двухветвевой постановки | Зафиксирован вес короткой ветви 0,4 для шести расписаний. Проверено 29 914 запросов пилота. | [Ранги и время](../reports/experiments/fixed-mixture-schedules.md). На 66,3 % меньше вызовов длинного энкодера и на 7,2 % меньше среднего времени при расширенном контроллере. При одинаковых квотах оба основных интервала NDCG@10 включают ноль. |
 
 ## Отдельная ветка: KV reuse
 
@@ -65,6 +74,13 @@
 в higher-layer states даже при fixed positions. Rebuild совпадает;
 projected KV payload50KiB/user. Скорость некорректного update не измеряется.
 Основная серия использует полный пересчёт на refresh.
+
+[Дополнительная проверка совпадающих префиксов](../reports/experiments/aligned-kv.md)
+на валидации CE1k охватила 113 258 запросов. При обновлении на каждом
+запросе повторно использовать можно 0,241% непустых позиций. Векторы
+прошли проверку, отдельные оценки треков вышли за допуск. Состав топ-100
+сохранился, в двух списках изменился порядок ниже топ-10. Экономии времени
+от повторного использования в двух замерах не наблюдалось.
 
 Текущая обоснованная очередь закрыта: [индекс результатов](../reports/experiments/autonomous-series.md),
 [синтез для главы](experimental-synthesis.md). Старый development test и

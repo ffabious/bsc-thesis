@@ -1,0 +1,22 @@
+{
+  "transitions": {
+    "targets": 2799860,
+    "edges": 2207475,
+    "retained": 1018937
+  },
+  "histories": {
+    "ct_requests": 230480,
+    "ct_targets": 182749
+  },
+  "scoring": {
+    "requests": 512,
+    "max_feature_error": 2.976611090943493e-08,
+    "max_score_error": 1.2960284658802834e-06,
+    "mlp_order_differences": 0,
+    "mlp_top10_or_top100_set_differences": 0,
+    "reencoded_long_order_differences": 3,
+    "reencoded_long_set_differences": 0
+  },
+  "model_sha256": "a253233c3ce7a6a6bacf92e2204f4efcae2b1ca1b64c1149e00e97f131cf0c11",
+  "only_train_model_valid_ct_source_events": true
+}

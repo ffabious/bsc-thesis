@@ -1,5 +1,18 @@
 % !TEX root = ../thesis.tex
+% Maintained in LaTeX.
 \chapter{Conclusion}
 \label{chap:conclusion}
 
-\ldots
+This thesis has examined when a music recommender benefits from recomputing a listener's representation and which past observations remain useful on a cache hit.
+
+In the 256-user pilot, a one-day delay reduced \ndcg{} by 51.5\% for the long encoder and by 29.6\% with a fresh encoder of the latest two plays. The short branch preserved information but required new scores at every request. In a separate replay, reducing long-branch calls by 66.3\% saved only 7.2\% of total processing time.
+
+In cohort~A, refreshing after two new events or five minutes retained 99.4\% of the fresh \ndcg{} point estimate. It required 59.7\% of fresh processing time with list reuse and 87.2\% with catalog rescoring. Recall declined in both cases. Direct reuse of attention states changed the rolling-window encoder output. Reusing only unchanged prefixes preserved the measured ranking cutoffs but saved no time.
+
+Age and activity alone gave the controller no consistent advantage over simple rules in cohort~A. In cohort~B, the extended controller used recent listening patterns and the positions of related tracks in the stored list. It outperformed the three-event rule on \ndcg{} for both recommenders. Against a four-minute rule it used less mean processing time and had lower \recall{}.
+
+On 168\,070 targets in cohort~C, the controller with 512 personal transitions achieved 0.117414 \ndcg{} and 0.280002 \recall{}, compared with 0.102058 and 0.237853 for the fresh history ranker without extra memory. Mean processing time fell by 48.8\%, while the 95th percentile rose by 19.4\%. Earlier repeats accounted for the gain. The system retrieved fewer previously unobserved tracks. With the same memory on both sides, refreshing every request still gave better quality.
+
+Two further checks used development data. Revising only positions occupied by familiar tracks preserved the ranks of previously unobserved tracks for a given base list. Calling the network only in the absence of a personal continuation improved \ndcg{} over an equally frequent choice independent of the current context. Neither rule has been evaluated on new listeners.
+
+These results support separate decisions about what history to retain, when to recompute the base ranking and how to revise its output. They apply to logged behavior with a fixed vocabulary and a local serial workload. They cannot establish a change in listener satisfaction. A next test should evaluate the two follow-up rules in a later period with a prespecified limit on lost retrieval coverage across the entire system. A concurrent service experiment could then measure whether the savings persist under changing item availability and a specified limit on slow requests.

@@ -1,0 +1,34 @@
+% !TEX root = ../thesis.tex
+\begin{tikzpicture}[
+  x=1.28cm,y=1cm,
+  every node/.style={font=\small},
+  included/.style={circle,fill=black!83,text=white,inner sep=0pt,minimum size=6.1mm,font=\small\bfseries},
+  omitted/.style={included,fill=white,draw=black!60,text=black!65,densely dashed},
+  label/.style={anchor=east,align=right,font=\small},
+  edge/.style={line width=.75pt,black!55}
+]
+  \draw[edge,-{Stealth[length=2mm]}] (-.25,0)--(8.43,0);
+  \node[label] at (-.52,0) {Time (min)};
+  \foreach \x in {0,2,4,8}{
+    \draw[edge] (\x,-.08)--(\x,.08);
+    \node[above] at (\x,.08) {\x};
+  }
+  \draw[black!38,densely dotted] (8,-.08)--(8,-2.98);
+  \node[label] at (-.52,-1.2) {Fixed lag of 5 min};
+  \node[label] at (-.52,-2.55) {5-minute rule};
+  \draw[very thick,blue!53!black] (-.25,-1.2)--(3,-1.2);
+  \draw[blue!53!black,line width=.9pt] (3,-.89)--(3,-1.51);
+  \node[below,text=blue!53!black,font=\footnotesize] at (3,-1.50) {Cutoff at minute 3};
+  \draw[very thick,teal!73!black] (-.25,-2.55)--(7.7,-2.55);
+  \foreach \x/\letter in {0/A,2/B}{
+    \node[included] at (\x,-1.2) {\letter};
+    \node[included] at (\x,-2.55) {\letter};
+  }
+  \node[omitted] at (4,-1.2) {C};
+  \node[included] at (4,-2.55) {C};
+  \foreach \y in {-1.2,-2.55}{
+    \node[omitted] at (8,\y) {D};
+  }
+  \node[align=center,font=\footnotesize] at (6,-1.2) {Use $A,B$};
+  \node[above,font=\footnotesize,text=teal!73!black] at (6.05,-2.5) {Refresh using $A,B,C$};
+\end{tikzpicture}

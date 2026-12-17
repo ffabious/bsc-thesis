@@ -156,9 +156,10 @@ class DistillationTest(unittest.TestCase):
             selected={"control":{"run":"control","checkpoint_sha256":"ce43","reused":True},
                       "student":{"run":"student","checkpoint_sha256":"student43"}}
             (root/"selection.json").write_text(json.dumps(selected))
-            np.savez(reference/"replay.npz",queries=np.array([[0,2,3],[2,3,4],[3,4,5],[0,2,5]]),
-                target_request=np.arange(4),targets=np.array([4,5,2,3]),users=np.array([0,1,0,1]),
-                split_idx=np.array([1,1,2,2]),ranks=np.array([[9,8,7,6]]))
+            # Include last-item, earlier-window and unseen targets in each reported split.
+            np.savez(reference/"replay.npz",queries=np.array([[0,2,3],[2,3,4],[3,4,5],[0,2,5],[2,5,3],[3,2,4]]),
+                target_request=np.arange(6),targets=np.array([3,3,2,5,2,5]),users=np.array([0,1,0,1,0,1]),
+                split_idx=np.array([1,1,1,2,2,2]),ranks=np.array([[3,4,1,2,2,3]]))
             (reference/"results.json").write_text(json.dumps({"checkpoint_sha256":"ce42","data_manifest_sha256":"same-data"}))
             protocol={"reference_replay":str(reference.relative_to(run_sasrec.ROOT)),"temperature":1,
                       "evaluation_splits":["controller_train","policy_valid"]}
@@ -166,14 +167,19 @@ class DistillationTest(unittest.TestCase):
             with patch("distill_sasrec.lock_selection",return_value=selected), \
                  patch("distill_sasrec.load_teachers",return_value=({"long":model},{},source)), \
                  patch("distill_sasrec.load_student",return_value=(model,{})), \
-                 patch("distill_sasrec.ranks",side_effect=[np.array([4,3,2,1]),np.array([3,2,1,1])]) as scoring:
+                 patch("distill_sasrec.ranks",side_effect=[np.array([4,3,2,1,4,1]),np.array([3,2,1,1,2,4])]) as scoring:
                 evaluate(protocol,root,"cpu")
             saved=dict(np.load(root/"evaluation-ranks.npz"))
-            np.testing.assert_array_equal(saved["original"],[9,8,7,6])
-            np.testing.assert_array_equal(saved["control"],[4,3,2,1])
+            np.testing.assert_array_equal(saved["original"],[3,4,1,2,2,3])
+            np.testing.assert_array_equal(saved["control"],[4,3,2,1,4,1])
             np.testing.assert_array_equal(saved["teacher"],saved["control"])
             self.assertEqual(scoring.call_count,2)
-            self.assertFalse(json.loads((root/"evaluation.json").read_text())["reused_control_ranks"])
+            report=json.loads((root/"evaluation.json").read_text())
+            self.assertFalse(report["reused_control_ranks"])
+            for split in report["results"].values():
+                for group in split["strata"].values():
+                    self.assertEqual(group["targets"],1)
+                    self.assertTrue(all(np.isfinite(v) for row in group["metrics"].values() for v in row.values()))
 
     def test_cold_state_rng_guard_does_not_enable_warm_epoch_zero(self):
         with tempfile.TemporaryDirectory() as tmp:

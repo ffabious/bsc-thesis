@@ -1,0 +1,13 @@
+{
+  "frozen_files": 34,
+  "paths": 9,
+  "primary_contrasts": 6,
+  "all_contrasts": 30,
+  "overlap": 0,
+  "timed_requests": 2068344,
+  "rank_rows": 9,
+  "intervals_recomputed": 30,
+  "draws": 24000,
+  "identical_top_one_membership": true,
+  "no_unseen_target_promoted": true
+}

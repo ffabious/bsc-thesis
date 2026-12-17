@@ -1,0 +1,286 @@
+{
+  "controller": "informed/q060",
+  "split": "policy_valid",
+  "users": 824,
+  "requests": 113258,
+  "targets": 88425,
+  "ordered_items": 100,
+  "threads": 4,
+  "block": 256,
+  "warmup": 64,
+  "kernel_sha256": "8395d9ed68ac9bd4340d63dbbe9aedf3fbc0e1914323f4cea7f04579c74720fe",
+  "compiler": "Apple clang version 17.0.0 (clang-1700.6.4.2)",
+  "reference_flags_sha256": "b4c2a8fde7ab847e656ed9a57d04551210d10c26bff476130cac0bf7bbf8771f",
+  "reference_ranks_sha256": "021ec5e9df367ecdcfb9b4b57dcd1f90c52396358d16056e1a4056226a3739cf",
+  "all_flags_match": true,
+  "all_ranks_match": true,
+  "all_lists_match": true,
+  "all_final_states_match": true,
+  "timing_sha256": "ed1e84980b337a9b0794048693ea079393e65941bb681664c0f920a1afaf236d",
+  "runs": [
+    {
+      "seed": 42,
+      "timings": {
+        "plain": {
+          "mean_ms": 0.09658162027406451,
+          "median_ms": 0.018875,
+          "p95_ms": 0.257916,
+          "p99_ms": 0.27275,
+          "refresh_ms": 0.24470579351205343,
+          "hit_ms": 0.018048751621271078,
+          "refreshes": 39242,
+          "refresh_fraction": 0.346483250631302
+        },
+        "python128": {
+          "mean_ms": 0.1278547565205107,
+          "median_ms": 0.052708,
+          "p95_ms": 0.298709,
+          "p99_ms": 0.319667,
+          "refresh_ms": 0.28132485441618676,
+          "hit_ms": 0.046487571295395595,
+          "refreshes": 39242,
+          "refresh_fraction": 0.346483250631302
+        },
+        "packed128": {
+          "mean_ms": 0.1054757663123135,
+          "median_ms": 0.026834,
+          "p95_ms": 0.270208,
+          "p99_ms": 0.2849346299999997,
+          "refresh_ms": 0.25579319216655627,
+          "hit_ms": 0.025780073146346734,
+          "refreshes": 39242,
+          "refresh_fraction": 0.346483250631302
+        },
+        "python512": {
+          "mean_ms": 0.12825632372106166,
+          "median_ms": 0.0533125,
+          "p95_ms": 0.29925,
+          "p99_ms": 0.318834,
+          "refresh_ms": 0.28143727613271496,
+          "hit_ms": 0.04704243841872027,
+          "refreshes": 39242,
+          "refresh_fraction": 0.346483250631302
+        },
+        "packed512": {
+          "mean_ms": 0.10660836432746472,
+          "median_ms": 0.027416,
+          "p95_ms": 0.270833,
+          "p99_ms": 0.287291,
+          "refresh_ms": 0.2578691895418175,
+          "hit_ms": 0.02641249717628621,
+          "refreshes": 39242,
+          "refresh_fraction": 0.346483250631302
+        }
+      },
+      "memory_final": {
+        "128": {
+          "packed_state_per_listener": 1032,
+          "total_state": 850368,
+          "array_header": 128,
+          "users": 824,
+          "mean_pairs": 126.15655339805825,
+          "max_pairs": 128,
+          "mean_python_bytes": 21714.26213592233,
+          "max_python_bytes": 24820,
+          "mean_id_bytes": 1013.252427184466,
+          "max_id_bytes": 1028
+        },
+        "512": {
+          "packed_state_per_listener": 4104,
+          "total_state": 3381696,
+          "array_header": 128,
+          "users": 824,
+          "mean_pairs": 466.3956310679612,
+          "max_pairs": 512,
+          "mean_python_bytes": 67936.44660194175,
+          "max_python_bytes": 98548,
+          "mean_id_bytes": 3735.1650485436894,
+          "max_id_bytes": 4100
+        }
+      },
+      "ordered_list_sha256": {
+        "plain": "c4d5d8d7f070aa496ca013f98713a590cd9bea7f68acf28bb3fa6eefee31c54f",
+        "python128": "6ba7f9bc8cffdd2d4c346bdfe99fb2ec67bc57d5fe508d9461ddcac4e35cda75",
+        "packed128": "6ba7f9bc8cffdd2d4c346bdfe99fb2ec67bc57d5fe508d9461ddcac4e35cda75",
+        "python512": "a4c8f22ffea2d98c7a8d598308b295939847c685efe57e460b0958d9a437bed5",
+        "packed512": "a4c8f22ffea2d98c7a8d598308b295939847c685efe57e460b0958d9a437bed5"
+      }
+    },
+    {
+      "seed": 43,
+      "timings": {
+        "plain": {
+          "mean_ms": 0.09468518498472514,
+          "median_ms": 0.018541,
+          "p95_ms": 0.254083,
+          "p99_ms": 0.2656846299999997,
+          "refresh_ms": 0.23999391756281538,
+          "hit_ms": 0.017645014159100737,
+          "refreshes": 39242,
+          "refresh_fraction": 0.346483250631302
+        },
+        "python128": {
+          "mean_ms": 0.12493834840805948,
+          "median_ms": 0.048542,
+          "p95_ms": 0.293459,
+          "p99_ms": 0.310291,
+          "refresh_ms": 0.2757965729575455,
+          "hit_ms": 0.04495593314958928,
+          "refreshes": 39242,
+          "refresh_fraction": 0.346483250631302
+        },
+        "packed128": {
+          "mean_ms": 0.10376189745536739,
+          "median_ms": 0.026417,
+          "p95_ms": 0.266125,
+          "p99_ms": 0.27825,
+          "refresh_ms": 0.251639775597574,
+          "hit_ms": 0.025359610192390834,
+          "refreshes": 39242,
+          "refresh_fraction": 0.346483250631302
+        },
+        "python512": {
+          "mean_ms": 0.12560715888502358,
+          "median_ms": 0.04975,
+          "p95_ms": 0.29425,
+          "p99_ms": 0.311708,
+          "refresh_ms": 0.27642246200499465,
+          "hit_ms": 0.045647499824362295,
+          "refreshes": 39242,
+          "refresh_fraction": 0.346483250631302
+        },
+        "packed512": {
+          "mean_ms": 0.10401180947924207,
+          "median_ms": 0.026792,
+          "p95_ms": 0.26641614999999996,
+          "p99_ms": 0.278333,
+          "refresh_ms": 0.25177297005759136,
+          "hit_ms": 0.025671403845114567,
+          "refreshes": 39242,
+          "refresh_fraction": 0.346483250631302
+        }
+      },
+      "memory_final": {
+        "128": {
+          "packed_state_per_listener": 1032,
+          "total_state": 850368,
+          "array_header": 128,
+          "users": 824,
+          "mean_pairs": 126.15655339805825,
+          "max_pairs": 128,
+          "mean_python_bytes": 21714.26213592233,
+          "max_python_bytes": 24820,
+          "mean_id_bytes": 1013.252427184466,
+          "max_id_bytes": 1028
+        },
+        "512": {
+          "packed_state_per_listener": 4104,
+          "total_state": 3381696,
+          "array_header": 128,
+          "users": 824,
+          "mean_pairs": 466.3956310679612,
+          "max_pairs": 512,
+          "mean_python_bytes": 67936.44660194175,
+          "max_python_bytes": 98548,
+          "mean_id_bytes": 3735.1650485436894,
+          "max_id_bytes": 4100
+        }
+      },
+      "ordered_list_sha256": {
+        "plain": "c4d5d8d7f070aa496ca013f98713a590cd9bea7f68acf28bb3fa6eefee31c54f",
+        "python128": "6ba7f9bc8cffdd2d4c346bdfe99fb2ec67bc57d5fe508d9461ddcac4e35cda75",
+        "packed128": "6ba7f9bc8cffdd2d4c346bdfe99fb2ec67bc57d5fe508d9461ddcac4e35cda75",
+        "python512": "a4c8f22ffea2d98c7a8d598308b295939847c685efe57e460b0958d9a437bed5",
+        "packed512": "a4c8f22ffea2d98c7a8d598308b295939847c685efe57e460b0958d9a437bed5"
+      }
+    },
+    {
+      "seed": 44,
+      "timings": {
+        "plain": {
+          "mean_ms": 0.09492619145667412,
+          "median_ms": 0.018667,
+          "p95_ms": 0.2545,
+          "p99_ms": 0.266458,
+          "refresh_ms": 0.24036893313286783,
+          "hit_ms": 0.017814971330523132,
+          "refreshes": 39242,
+          "refresh_fraction": 0.346483250631302
+        },
+        "python128": {
+          "mean_ms": 0.12599632900104188,
+          "median_ms": 0.047917,
+          "p95_ms": 0.29525,
+          "p99_ms": 0.31530962999999973,
+          "refresh_ms": 0.2777785504051781,
+          "hit_ms": 0.045524026629377434,
+          "refreshes": 39242,
+          "refresh_fraction": 0.346483250631302
+        },
+        "packed128": {
+          "mean_ms": 0.10436248411591233,
+          "median_ms": 0.026583,
+          "p95_ms": 0.26670815,
+          "p99_ms": 0.279041,
+          "refresh_ms": 0.25293247991947404,
+          "hit_ms": 0.025593248067985304,
+          "refreshes": 39242,
+          "refresh_fraction": 0.346483250631302
+        },
+        "python512": {
+          "mean_ms": 0.1267735777605114,
+          "median_ms": 0.049083,
+          "p95_ms": 0.296458,
+          "p99_ms": 0.3156016299999997,
+          "refresh_ms": 0.2785465534886091,
+          "hit_ms": 0.04630617728599221,
+          "refreshes": 39242,
+          "refresh_fraction": 0.346483250631302
+        },
+        "packed512": {
+          "mean_ms": 0.10517127960055803,
+          "median_ms": 0.027041,
+          "p95_ms": 0.267125,
+          "p99_ms": 0.28051805999999974,
+          "refresh_ms": 0.25440957723867286,
+          "hit_ms": 0.02604772150616083,
+          "refreshes": 39242,
+          "refresh_fraction": 0.346483250631302
+        }
+      },
+      "memory_final": {
+        "128": {
+          "packed_state_per_listener": 1032,
+          "total_state": 850368,
+          "array_header": 128,
+          "users": 824,
+          "mean_pairs": 126.15655339805825,
+          "max_pairs": 128,
+          "mean_python_bytes": 21714.26213592233,
+          "max_python_bytes": 24820,
+          "mean_id_bytes": 1013.252427184466,
+          "max_id_bytes": 1028
+        },
+        "512": {
+          "packed_state_per_listener": 4104,
+          "total_state": 3381696,
+          "array_header": 128,
+          "users": 824,
+          "mean_pairs": 466.3956310679612,
+          "max_pairs": 512,
+          "mean_python_bytes": 67936.44660194175,
+          "max_python_bytes": 98548,
+          "mean_id_bytes": 3735.1650485436894,
+          "max_id_bytes": 4100
+        }
+      },
+      "ordered_list_sha256": {
+        "plain": "c4d5d8d7f070aa496ca013f98713a590cd9bea7f68acf28bb3fa6eefee31c54f",
+        "python128": "6ba7f9bc8cffdd2d4c346bdfe99fb2ec67bc57d5fe508d9461ddcac4e35cda75",
+        "packed128": "6ba7f9bc8cffdd2d4c346bdfe99fb2ec67bc57d5fe508d9461ddcac4e35cda75",
+        "python512": "a4c8f22ffea2d98c7a8d598308b295939847c685efe57e460b0958d9a437bed5",
+        "packed512": "a4c8f22ffea2d98c7a8d598308b295939847c685efe57e460b0958d9a437bed5"
+      }
+    }
+  ]
+}

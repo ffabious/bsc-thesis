@@ -1,0 +1,11 @@
+{
+  "frozen_files": 44,
+  "timings": 24,
+  "cohort_overlap": 0,
+  "intervals": 82,
+  "ranking_rows": 23,
+  "positive_users": 975,
+  "event_count": 161963,
+  "bootstrap_draws": 10000,
+  "macro_and_stratum_means": true
+}

@@ -1,0 +1,138 @@
+{
+  "system": "history",
+  "source": "ct_tuning",
+  "tune_start": 24099205,
+  "tune_end": 24185605,
+  "tune_targets": 12922,
+  "tune_requests": 16644,
+  "budgets": [
+    {
+      "fraction": 0.25,
+      "kind": "age",
+      "selection": {
+        "candidate": "age/q080",
+        "cap_ms": 0.036655598632812494,
+        "simple": "hybrid_10_1800",
+        "mixture": {
+          "left": "events_10",
+          "right": "hybrid_60_300",
+          "right_probability": 0.3111027004497215,
+          "ct_ndcg": 0.06723301169666394,
+          "ct_cost_ms": 0.036655598632812494
+        }
+      }
+    },
+    {
+      "fraction": 0.25,
+      "kind": "informed",
+      "selection": {
+        "candidate": "informed/q085",
+        "cap_ms": 0.0367888193359375,
+        "simple": "hybrid_10_1800",
+        "mixture": {
+          "left": "events_10",
+          "right": "hybrid_60_300",
+          "right_probability": 0.3135980584432678,
+          "ct_ndcg": 0.06734226419537674,
+          "ct_cost_ms": 0.0367888193359375
+        }
+      }
+    },
+    {
+      "fraction": 0.5,
+      "kind": "age",
+      "selection": {
+        "candidate": "age/q050",
+        "cap_ms": 0.081821615234375,
+        "simple": "time_240",
+        "mixture": {
+          "left": "hybrid_60_300",
+          "right": "time_180",
+          "right_probability": 0.31754589536656874,
+          "ct_ndcg": 0.10220441190640384,
+          "ct_cost_ms": 0.081821615234375
+        }
+      }
+    },
+    {
+      "fraction": 0.5,
+      "kind": "informed",
+      "selection": {
+        "candidate": "informed/q060",
+        "cap_ms": 0.0730007724609375,
+        "simple": "events_3",
+        "mixture": {
+          "left": "events_10",
+          "right": "hybrid_60_300",
+          "right_probability": 0.9918844251471166,
+          "ct_ndcg": 0.09703919770025768,
+          "ct_cost_ms": 0.0730007724609375
+        }
+      }
+    },
+    {
+      "fraction": 0.75,
+      "kind": "age",
+      "selection": {
+        "candidate": "age/q025",
+        "cap_ms": 0.12344596386718751,
+        "simple": "time_180",
+        "mixture": {
+          "left": "time_180",
+          "right": "always",
+          "right_probability": 0.3549980975326689,
+          "ct_ndcg": 0.1186408448983973,
+          "ct_cost_ms": 0.12344596386718751
+        }
+      }
+    },
+    {
+      "fraction": 0.75,
+      "kind": "informed",
+      "selection": {
+        "candidate": "informed/q040",
+        "cap_ms": 0.10420886132812501,
+        "simple": "time_180",
+        "mixture": {
+          "left": "time_180",
+          "right": "always",
+          "right_probability": 0.06560574119098883,
+          "ct_ndcg": 0.11366878007509676,
+          "ct_cost_ms": 0.10420886132812501
+        }
+      }
+    }
+  ],
+  "thresholds": {
+    "age/q000": -0.14205779135227203,
+    "age/q010": 0.003105603753899082,
+    "age/q025": 0.040848995621147736,
+    "age/q040": 0.07112476905171483,
+    "age/q050": 0.0861983699807611,
+    "age/q060": 0.09907208671658273,
+    "age/q070": 0.11067099916535926,
+    "age/q075": 0.11655799026498019,
+    "age/q080": 0.12259084640024426,
+    "age/q085": 0.12903222953002122,
+    "age/q090": 0.1369787502107842,
+    "age/q095": 0.14891024309814901,
+    "age/q099": 0.17095860430420542,
+    "age/q100": 0.21621359884738922,
+    "informed/q000": -0.24439764022827148,
+    "informed/q010": -0.007678373942421073,
+    "informed/q025": 0.007168593433860156,
+    "informed/q040": 0.020660595779723755,
+    "informed/q050": 0.03140586564966017,
+    "informed/q060": 0.045018475157245906,
+    "informed/q070": 0.06466932509614122,
+    "informed/q075": 0.08027616640567224,
+    "informed/q080": 0.10524301348198065,
+    "informed/q085": 0.15402724895617004,
+    "informed/q090": 0.2501202812690908,
+    "informed/q095": 0.4131417915791347,
+    "informed/q099": 0.7025750867103006,
+    "informed/q100": 1.2836685180664062
+  },
+  "input_sha256": "191778bd1a7ef821aa4fd0dc37eeb93398dce1b28449996ec5692ca480d884b7",
+  "workloads_sha256": "bc6fb78b4f782f5e94ab1a15751f1d05c09db67d92ffda3ec572246d5ecb6772"
+}

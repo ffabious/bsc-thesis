@@ -1,0 +1,339 @@
+{
+  "requests": 113258,
+  "targets": 88425,
+  "in_window": 16641,
+  "users": 824,
+  "target_users": 805,
+  "split": "policy_valid",
+  "bootstrap_repeats": 10000,
+  "seed": 42,
+  "ce1k": {
+    "trace_sha256": "9706c4715f9e92485438c1bdab8eed60250c3f6e3a84bb2397f52dd1e3ecc202",
+    "reference_sha256": "593a51e768c39b8c78db0b05879d469a46a8105d9d09331cc60e521eed01cbc7",
+    "schedules": {
+      "events_3": {
+        "listener_phases": 41146,
+        "target_phases": 9519750,
+        "listeners_with_varying_schedule": 728,
+        "ndcg@10": {
+          "difference": 0.0005427866800527903,
+          "level": 0.95,
+          "interval": [
+            0.00018925285917184085,
+            0.0009112790256294092
+          ],
+          "observed": 0.035074492590139214,
+          "rotated": 0.034531705910086426,
+          "in_window_contribution": 0.00029545510700612095,
+          "outside_contribution": 0.0002473315730466693
+        },
+        "recall@100": {
+          "difference": 0.0015637811440490236,
+          "level": 0.95,
+          "interval": [
+            0.0006367543872037646,
+            0.002495494546378452
+          ],
+          "observed": 0.19285270002827254,
+          "rotated": 0.1912889188842235,
+          "in_window_contribution": 0.00045036671110063227,
+          "outside_contribution": 0.0011134144329483914
+        }
+      },
+      "time_240": {
+        "listener_phases": 56364,
+        "target_phases": 14335728,
+        "listeners_with_varying_schedule": 781,
+        "ndcg@10": {
+          "difference": 0.0010021453201790622,
+          "level": 0.95,
+          "interval": [
+            0.0006186755834755869,
+            0.0014109178805114422
+          ],
+          "observed": 0.03610399187331268,
+          "rotated": 0.035101846553133614,
+          "in_window_contribution": 0.0007584717560597874,
+          "outside_contribution": 0.0002436735641192749
+        },
+        "recall@100": {
+          "difference": 0.0023281236847306997,
+          "level": 0.95,
+          "interval": [
+            0.0013387375013672329,
+            0.003329365949515255
+          ],
+          "observed": 0.1947639242295731,
+          "rotated": 0.19243580054484238,
+          "in_window_contribution": 0.0010841103081803067,
+          "outside_contribution": 0.001244013376550393
+        }
+      },
+      "age/q040": {
+        "listener_phases": 41461,
+        "target_phases": 10210287,
+        "listeners_with_varying_schedule": 768,
+        "ndcg@10": {
+          "difference": 0.00016599030883828446,
+          "level": 0.95,
+          "interval": [
+            -0.00032696915013703505,
+            0.0006489347132089308
+          ],
+          "observed": 0.033982030859540074,
+          "rotated": 0.03381604055070179,
+          "in_window_contribution": -0.00010186532380707602,
+          "outside_contribution": 0.0002678556326453604
+        },
+        "recall@100": {
+          "difference": 0.00099863578672541,
+          "level": 0.95,
+          "interval": [
+            -0.00020068871137833346,
+            0.00217807140830113
+          ],
+          "observed": 0.18880407124681933,
+          "rotated": 0.18780543546009393,
+          "in_window_contribution": 0.0005338088420023676,
+          "outside_contribution": 0.00046482694472304225
+        }
+      },
+      "informed/q040": {
+        "listener_phases": 43642,
+        "target_phases": 9469544,
+        "listeners_with_varying_schedule": 778,
+        "ndcg@10": {
+          "difference": 0.0032830777715465043,
+          "level": 0.975,
+          "interval": [
+            0.0025138890048943935,
+            0.004205789434662151
+          ],
+          "observed": 0.03766152699039185,
+          "rotated": 0.03437844921884535,
+          "in_window_contribution": 0.0023268019001158055,
+          "outside_contribution": 0.0009562758714306988
+        },
+        "recall@100": {
+          "difference": 0.005405494398521208,
+          "level": 0.95,
+          "interval": [
+            0.004175560819157389,
+            0.006767510869523381
+          ],
+          "observed": 0.19505795872208087,
+          "rotated": 0.18965246432355964,
+          "in_window_contribution": 0.002322970491040951,
+          "outside_contribution": 0.0030825239074802574
+        }
+      }
+    },
+    "informed_minus_events_3": {
+      "observed": {
+        "ndcg@10": 0.0025870344002526403,
+        "recall@100": 0.0022052586938083123
+      },
+      "rotated": {
+        "ndcg@10": {
+          "difference": -0.0001532566912410738,
+          "level": 0.95,
+          "interval": [
+            -0.0005530933630984594,
+            0.00031046522766799503
+          ]
+        },
+        "recall@100": {
+          "difference": -0.0016364545606638724,
+          "level": 0.95,
+          "interval": [
+            -0.0024096915052425516,
+            -0.000889679236402858
+          ]
+        }
+      },
+      "residual": {
+        "ndcg@10": {
+          "difference": 0.002740291091493714,
+          "level": 0.95,
+          "interval": [
+            0.0020172674625858586,
+            0.0035442380050887783
+          ]
+        },
+        "recall@100": {
+          "difference": 0.0038417132544721843,
+          "level": 0.95,
+          "interval": [
+            0.002462237326115554,
+            0.005286502959913971
+          ]
+        }
+      }
+    }
+  },
+  "history": {
+    "trace_sha256": "b4c2a8fde7ab847e656ed9a57d04551210d10c26bff476130cac0bf7bbf8771f",
+    "reference_sha256": "08c35c0b000946dd39d50ae15d5d7a85f3012096c9d3a33cab83c3d1f73bb3a9",
+    "schedules": {
+      "events_3": {
+        "listener_phases": 41146,
+        "target_phases": 9519750,
+        "listeners_with_varying_schedule": 728,
+        "ndcg@10": {
+          "difference": -0.0008395682562860534,
+          "level": 0.95,
+          "interval": [
+            -0.001573929169637125,
+            -0.0001366186866170543
+          ],
+          "observed": 0.07814080685870771,
+          "rotated": 0.07898037511499377,
+          "in_window_contribution": -0.00048127766319016013,
+          "outside_contribution": -0.0003582905930958932
+        },
+        "recall@100": {
+          "difference": 0.002746843216314522,
+          "level": 0.95,
+          "interval": [
+            0.0015849962672186673,
+            0.003981446764208177
+          ],
+          "observed": 0.26512864009047216,
+          "rotated": 0.2623817968741576,
+          "in_window_contribution": 0.001527201716138973,
+          "outside_contribution": 0.0012196415001755495
+        }
+      },
+      "time_240": {
+        "listener_phases": 56364,
+        "target_phases": 14335728,
+        "listeners_with_varying_schedule": 781,
+        "ndcg@10": {
+          "difference": 0.007344960613857284,
+          "level": 0.95,
+          "interval": [
+            0.0058992304145311526,
+            0.008881199205110095
+          ],
+          "observed": 0.0993200134700842,
+          "rotated": 0.09197505285622691,
+          "in_window_contribution": 0.0053089741778746796,
+          "outside_contribution": 0.002035986435982605
+        },
+        "recall@100": {
+          "difference": 0.006038426435621772,
+          "level": 0.95,
+          "interval": [
+            0.004374124335458878,
+            0.007841883246682972
+          ],
+          "observed": 0.2748204693242861,
+          "rotated": 0.26878204288866436,
+          "in_window_contribution": 0.0023407495363488066,
+          "outside_contribution": 0.0036976768992729647
+        }
+      },
+      "age/q050": {
+        "listener_phases": 50343,
+        "target_phases": 11226930,
+        "listeners_with_varying_schedule": 780,
+        "ndcg@10": {
+          "difference": 0.012787390717836055,
+          "level": 0.95,
+          "interval": [
+            0.010350070840347744,
+            0.015388996273403793
+          ],
+          "observed": 0.1017302205210576,
+          "rotated": 0.08894282980322157,
+          "in_window_contribution": 0.009897176428346094,
+          "outside_contribution": 0.002890214289489961
+        },
+        "recall@100": {
+          "difference": 0.007269146176729133,
+          "level": 0.95,
+          "interval": [
+            0.004574500959370963,
+            0.00987248162208493
+          ],
+          "observed": 0.26482329657902176,
+          "rotated": 0.2575541504022926,
+          "in_window_contribution": 0.003382235828229201,
+          "outside_contribution": 0.0038869103484999315
+        }
+      },
+      "informed/q060": {
+        "listener_phases": 39242,
+        "target_phases": 8625471,
+        "listeners_with_varying_schedule": 780,
+        "ndcg@10": {
+          "difference": 0.029840816783134917,
+          "level": 0.975,
+          "interval": [
+            0.025634647070736146,
+            0.034533946766474116
+          ],
+          "observed": 0.12002276958557108,
+          "rotated": 0.09018195280243617,
+          "in_window_contribution": 0.021697839763467244,
+          "outside_contribution": 0.008142977019667678
+        },
+        "recall@100": {
+          "difference": 0.011406917142601948,
+          "level": 0.95,
+          "interval": [
+            0.009024410081991022,
+            0.013980667129272376
+          ],
+          "observed": 0.27067005937234945,
+          "rotated": 0.25926314222974756,
+          "in_window_contribution": 0.0041345547152819824,
+          "outside_contribution": 0.007272362427319966
+        }
+      }
+    },
+    "informed_minus_events_3": {
+      "observed": {
+        "ndcg@10": 0.04188196272686338,
+        "recall@100": 0.005541419281877297
+      },
+      "rotated": {
+        "ndcg@10": {
+          "difference": 0.011201577687442404,
+          "level": 0.95,
+          "interval": [
+            0.007321233568937687,
+            0.01566543829112636
+          ]
+        },
+        "recall@100": {
+          "difference": -0.0031186546444101296,
+          "level": 0.95,
+          "interval": [
+            -0.005945696271536829,
+            -0.0005060667701477802
+          ]
+        }
+      },
+      "residual": {
+        "ndcg@10": {
+          "difference": 0.030680385039420967,
+          "level": 0.95,
+          "interval": [
+            0.026817201887155674,
+            0.03491101023681459
+          ]
+        },
+        "recall@100": {
+          "difference": 0.008660073926287428,
+          "level": 0.95,
+          "interval": [
+            0.006158935211213695,
+            0.011276868049057687
+          ]
+        }
+      }
+    }
+  },
+  "intervals_verified_twice": 24
+}

@@ -1,5 +1,618 @@
 % !TEX root = ../thesis.tex
-\chapter{Implementation}
+% Maintained in LaTeX.
+\chapter{Implementation and Results}
 \label{chap:impl}
 
-\ldots
+The 256-user pilot established how much recent observations mattered and tested a two-branch recommender. The first policy study measured the cost of reusing either a user vector or a complete ranking while holding prediction quality fixed between the two implementations. The next study examined what a controller could learn from the stored list. A final experiment tested whether a small memory updated on every request could retain useful information outside the model's window.
+
+\section{Implementation and Validation}
+\label{sec:implementation}
+
+\subsection{Training and Model Selection}
+\label{sec:encoder-training}
+
+The implementation used DuckDB for chronological data preparation and PyTorch for training and replay. Computation ran locally on an Apple M3 Pro with 36\,GiB of unified memory. Encoder training used the Metal Performance Shaders (MPS) backend with 32-bit floating-point arithmetic and CPU fallback disabled. The small ranking networks and refresh controllers ran on the CPU.
+
+Each encoder used two causal attention blocks with two heads, a hidden dimension of 64, a feed-forward width of 64 and dropout of 0.2. The model added learned positions to scaled track embeddings, masked padding keys and read the last output position. A layer normalization preceded the query projection. The key and value projections used the block input. These details also determined which intermediate states could be reused in Section~\ref{sec:kv-results}.
+
+Training used Adam \cite{Adam} with learning rate $10^{-3}$, moment coefficients 0.9 and 0.98, batches of 256 prefixes and a gradient norm limit of five. Model validation followed each epoch. Training stopped after two epochs without a strict improvement in \ndcg{}. The selected checkpoint was the best trained epoch. Table~\ref{tab:encoder-training} reports the model sizes and selection outcomes.
+
+\begin{table}[htbp]
+\centering
+\caption[Training and Selection of the Main Encoders]{Training and Checkpoint Selection for the Cross-Entropy Encoders}
+\label{tab:encoder-training}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Model & Input listens & Parameters & Best epoch & Epochs run \\
+\midrule
+\ceLong{} & 50 & 7\,357\,888 & 4 & 6 \\
+\ceRecent{} & 2 & 7\,357\,888 & 7 & 9 \\
+\ceMain{} & 50 & 15\,682\,304 & 2 & 4 \\
+Short model for \ceMain{} & 2 & 15\,682\,304 & 3 & 5 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Within each pair, the short encoder retained the item table and all 50 learned positions while exposing only two tokens. In \ceMain{}, all but 53\,760 parameters belonged to the item table. Training on 2\,799\,860 targets took 52.66 minutes including validation. The selected epoch reached 0.063621 \ndcg{} and 0.251972 \recall{} on model validation. The corresponding two-event model took 64.17 minutes over five epochs and reached 0.054221 and 0.164827.
+
+\subsection{Reference Rankings}
+\label{sec:reference-rankings}
+
+Table~\ref{tab:ranker-controls} compares the encoder with two simple references and an earlier training objective. All five rows used the same 100\,809 model validation targets from 806 listeners. The neural checkpoints were selected on this period, so the comparison describes the choice of baseline and provides no independent test of generalization.
+
+\begin{table}[htbp]
+\centering
+\caption[Reference Rankings on Model Validation]{Ranking Quality on Model Validation With the Same 244\,194 Candidates}
+\label{tab:ranker-controls}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+Ranking method & \ndcg{} & \recall{} \\
+\midrule
+Training popularity & 0.011261 & 0.056096 \\
+Latest track first, then popularity & 0.045342 & 0.082116 \\
+Untrained encoder & 0.042588 & 0.043002 \\
+Sampled binary cross-entropy & 0.045040 & 0.259560 \\
+Full cross-entropy (\ceMain{}) & 0.063621 & 0.251972 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+The latest track was the target in 4\,293 cases. The untrained encoder already ranked it first in all of them. The shared input and output embedding table made this initialization a poor proxy for a random ordering. The sampled binary objective achieved the highest \recall{} but its top-ten score fell slightly below that of the repetition rule. Full cross-entropy gave the highest \ndcg{}, the primary metric used to select the recommender.
+
+\subsection{Replay Checks}
+\label{sec:replay-checks}
+
+The 1\,000-user sample contained 457\,780 groups of simultaneous listens with more than one event. The replay checked that the history count for each request equaled the number of strictly earlier events and that every cached snapshot belonged to the correct user. The implementation reset each cache at the start of an evaluation period. The first request then encoded the prefix available at that time.
+
+Offline evaluation encoded identical snapshots once and reused their rankings across policies. The replay for cohort~A retained the top 100 items per snapshot and assigned a common out-of-range value to all other targets. This was sufficient for both metrics in~\eqref{eq:metrics}. An independent CPU calculation over the entire catalog for 256 sampled snapshot--target pairs agreed on top-100 membership and on all retained target ranks. The stored values outside the top 100 provided no information about the order of those tracks.
+
+The pilot also checked a shorter implementation of \ceRecent{}. It removed the 48 masked positions while keeping the two learned positions numbered 48 and 49. Across 92\,043 CT and PV requests, its CPU vectors matched the padded implementation exactly. On MPS the maximum absolute difference in the cross-entropy model's vectors was $1.14\times10^{-5}$. For all 100 pilot schedules, the two implementations gave identical contributions to \ndcg{} and \recall{} across the 75\,585 targets in the two periods.
+
+\section{Effect of Withholding Recent Listens}
+\label{sec:lag-results}
+
+\subsection{Fresh Models and Processing Time}
+\label{sec:pilot-models}
+
+The two-branch model ranked the next positive listen more accurately than either branch alone when both were fresh. Table~\ref{tab:fresh-models} pairs the validation scores with measurements of complete prediction paths. Each path returned 100 item indices to the CPU. These pilot measurements used padded inputs for both encoders and reported the median of five runs of 128 single requests after warm-up.
+
+\begin{table}[htbp]
+\centering
+\caption[Fresh Pilot Models and Processing Time]{Fresh Pilot Rankings and Median Time per Request on Validation}
+\label{tab:fresh-models}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Model & \ndcg{} & \recall{} & CPU (ms) & MPS (ms) \\
+\midrule
+Long only & 0.055093 & 0.252201 & 1.037 & 1.553 \\
+Recent only & 0.052459 & 0.181457 & 1.042 & 1.562 \\
+Combined, $\alpha=0.4$ & 0.063086 & 0.259853 & 2.366 & 2.904 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+The mixture gained 0.007993 \ndcg{} over the fresh long branch, with a paired 95\% interval of $[0.005108,0.011267]$. Its gain in \recall{} was 0.007652, with interval $[0.002463,0.012824]$. On MPS, even a hit on the long-vector cache took 2.268\,ms for the mixture. The fresh short branch, two catalog scoring operations and score normalization remained on the request path.
+
+A separate paired timing experiment measured the effect of shortening the recent input. At a batch size of one on the CPU, the recent encoder alone fell from 0.320 to 0.270\,ms per request. The complete fresh mixture took 2.808 and 2.813\,ms, respectively. Reducing the attention window yielded little change in the time to return the combined ranking.
+
+\subsection{Paired Changes at Fixed Lags}
+\label{sec:hybrid-results}
+
+Fig.~\ref{fig:history-lag} shows the paired experiment on 23\,394 targets from 209 listeners. For each point, the long model used the same historical cutoff whether it ran alone or in the mixture. The short branch stayed fresh throughout. A single weight of 0.4 applied to all 11 conditions, including the fresh reference.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\linewidth]{history-lag.pdf}
+\caption[Effect of History Lag on the Pilot Models]{Ranking quality on the same validation targets as the long history loses (a) a minimum number of listens or (b) a period of recent activity. Zero denotes the fresh reference. The recent-only model always sees the latest two listens. The horizontal spacing separates tested conditions.}
+\label{fig:history-lag}
+\end{figure}
+
+Withholding the latest timestamp group reduced long-only \ndcg{} by 21.5\% and combined \ndcg{} by 8.1\%, relative to each model's own fresh score. A one-day cutoff reduced the respective scores by 51.5\% and 29.6\%. The absolute reduction in loss, $D(d)$ in~\eqref{eq:mitigation}, was positive at all ten nonzero lags for both metrics. Table~\ref{tab:mitigation} gives the paired estimates at selected lags. Each interval describes a single comparison.
+
+\begin{table}[htbp]
+\centering
+\caption[Reduction in Loss With a Fresh Short Branch]{Reduction in Ranking Loss With Two Fresh Plays on Validation}
+\label{tab:mitigation}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrr@{}}
+\toprule
+Metric & Lag & $D(d)$ & 95\% interval \\
+\midrule
+\ndcg{} & One listen & 0.006728 & $[0.003980,0.009837]$ \\
+ & 50 listens & 0.013010 & $[0.007357,0.020031]$ \\
+ & One day & 0.009702 & $[0.005044,0.014902]$ \\
+ & Seven days & 0.014617 & $[0.008851,0.022123]$ \\
+\midrule
+\recall{} & One listen & 0.006540 & $[0.001753,0.011365]$ \\
+ & 50 listens & 0.051466 & $[0.037045,0.068220]$ \\
+ & One day & 0.048303 & $[0.034622,0.064140]$ \\
+ & Seven days & 0.053860 & $[0.039539,0.069997]$ \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+The result depended on the reference model. With a one-day lag, the mixture reached 0.044427 \ndcg{} and 0.223091 \recall{}. Relative to the recent branch alone, its \ndcg{} fell by 0.008032. The 95\% interval for this difference was $[-0.014685,-0.002226]$. In contrast, the gain in \recall{} was 0.041635, with interval $[0.030588,0.052855]$. The mixture retrieved more of the observed tracks in its top 100 but achieved a lower discounted gain in the first ten positions.
+
+Table~\ref{tab:rank-crossings} traces individual targets across the two cutoffs. The mixture moved 607 targets into the top ten and 779 out of it, a net loss of 172. At the top-100 cutoff, 1\,849 targets entered and 875 left, a net gain of 974. The largest inflow came from the 1\,582 targets that moved from outside the first 100 into ranks 11--100.
+
+\begin{table}[htbp]
+\centering
+\caption[Rank Changes After Adding a Delayed Long Branch]{Target Ranks With and Without the Long Branch at a One-Day Lag}
+\label{tab:rank-crossings}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{Combined rank} & \\
+\cmidrule(lr){2-4}
+Recent-only rank & 1--10 & 11--100 & Beyond 100 & Total \\
+\midrule
+1--10 & 1\,186 & 592 & 187 & 1\,965 \\
+11--100 & 340 & 1\,252 & 688 & 2\,280 \\
+Beyond 100 & 267 & 1\,582 & 17\,300 & 19\,149 \\
+\midrule
+Total & 1\,793 & 3\,426 & 18\,175 & 23\,394 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+An additional breakdown classified the same targets by their relationship to the fresh 50-event window. Immediate repeats accounted for 415 targets, other tracks in the window for 4\,124 and tracks absent from the window for 18\,855. Their contributions to the one-day reduction in \ndcg{} loss were 0.001208, 0.002049 and 0.006445, respectively. Each contribution summed the paired differences in its group and divided by all 23\,394 targets. The three values therefore added to 0.009702 up to rounding.
+
+The calculation used 39\,077 distinct long prefixes, 20\,939 current prefixes for the short branch and 211\,772 distinct combinations of prefixes and target. Independent CPU and MPS runs agreed on the contribution to both metrics for all 257\,334 target--condition pairs. The full ranks differed for 1\,974 pairs by at most two positions. None of these differences changed the reported outcomes.
+
+\subsection{Activity and Training Sensitivity}
+\label{sec:activity-results}
+
+At a five-minute lag, 32.2\% of the validation targets had no intervening listens. These targets received exactly the same input as in the fresh condition. At a one-day lag, the median number of intervening listens was 48. Table~\ref{tab:activity} reports the corresponding long-only results grouped by the number of prior listens.
+
+\begin{table}[htbp]
+\centering
+\caption[One-Day History Lag by Prior Activity]{Long-Only \ndcg{} at a One-Day Lag by Listens in the Previous 24 Hours}
+\label{tab:activity}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Prior listens & Targets & Fresh & One day & Relative loss \\
+\midrule
+0--9 & 2\,696 & 0.052708 & 0.036799 & 30.2\% \\
+10--49 & 9\,317 & 0.065280 & 0.037647 & 42.3\% \\
+50 or more & 11\,381 & 0.047318 & 0.015411 & 67.4\% \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+The most active group lost the largest proportion of its fresh score at a one-day lag. At five minutes, the middle group lost the largest proportion. The ordering therefore depended on the delay. The groups also differed in fresh accuracy, which is why the analysis used within-event differences.
+
+To check sensitivity to encoder training, the pilot trained a second long model with seed 43 and one student for each of seeds 42 and 43. The student had the teacher's architecture and started from random weights. Its objective added the Kullback--Leibler divergence from the frozen teacher distribution to the student's distribution to the full cross-entropy loss, with unit weight and temperature one \cite{Hinton2015}.
+
+Across these four encoders, the one-day relative loss in \ndcg{} ranged from 51.5\% to 54.8\%. Both students achieved higher \recall{} than their corresponding teachers at every nonzero lag on PV. The reduction in absolute loss was inconsistent across seeds. For instance, withholding one listen reduced the student's \ndcg{} loss by 0.002052 relative to the teacher for seed 42, while the corresponding estimate for seed 43 was $-0.000277$.
+
+\section{Simple Rules and the Cost of Serving}
+\label{sec:timing-results}
+
+\subsection{Selection for Cohort A}
+\label{sec:simple-selection-results}
+
+The policy experiments held the \ceMain{} checkpoint and its catalog fixed. On CT, the most accurate simple rule within the estimated 75\% vector budget refreshed after five new events or one hour. At 90\% the selected rule refreshed after three minutes. The 60\% ceiling admitted no policy. Reusing the initial vector still required a full catalog ranking on each request.
+
+The first rule received an estimated cost of 74.83\% of always refreshing on CT. In the direct workload measurement on PV it required 76.04\% and reached 0.032557 \ndcg{}. The three-minute rule required 87.53\% on PV and reached 0.036893, compared with 0.037705 for a fresh vector. These results used the full CT selection period. The controller comparisons in Section~\ref{sec:controller-results} used the last four days and their own cost ceilings.
+
+\subsection{Measured Workloads}
+\label{sec:workload}
+
+The experiment on cohort~A measured both cache designs for each of 106 simple policies and two learned thresholds. For each policy the implementation sampled 384 requests with replacement. It set the number of refreshes to the nearest integer to 384 times the observed replay fraction. The largest discrepancy from a policy's actual fraction was 0.129 percentage points. Both cache designs received exactly the same requests for that policy.
+
+The benchmark reconstructed the required cache contents before timing each workload. The timed operation evaluated the decision from the recorded prior state, checked it against replay and executed the appropriate path. The encoder and scorer used MPS at batch size one. Eight warm-up requests preceded three blocks of 128 requests. The order of the 216 policy and cache combinations was randomized within each block. Total elapsed time over all three blocks, divided by 384, gave the mean processing time for each case.
+
+This direct measurement mattered most for cheap list hits. In a development experiment, weighting separately timed hit and refresh paths had underestimated the cost of a 60-event rule by 21.29\% relative to its prediction. The final comparison therefore measured the mixture of operations for each policy. The three block means varied with the sampled number of refreshes, so the analysis used the mean over the entire workload.
+
+\subsection{Results on Previously Unseen Listeners}
+\label{sec:final-policies}
+
+Of the 256 listeners in cohort~A, 249 were active in the final 14 days. They generated 58\,383 requests covering 70\,632 retained plays. Of 44\,779 positive plays with a preceding history, 4\,141 involved tracks outside the frozen catalog. The remaining 40\,638 targets from 236 listeners gave 90.75\% coverage. All comparisons within this cohort use these same targets.
+
+Table~\ref{tab:final-policies} reports representative policies, including both prespecified controller comparisons. The refresh column includes mandatory initialization. The vector and list columns give the time for the same decisions under the two cache designs. The symbol $q_p$ denotes the controller using the $p$th percentile of fitted predictions as its threshold.
+
+\begin{table}[htbp]
+\centering
+\caption[Quality and Processing Time on Cohort A]{Ranking Quality, Refresh Frequency and Mean Processing Time per Request With 244\,194 Candidates on Cohort A}
+\label{tab:final-policies}
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Rule & Refresh & \ndcg{} & \recall{} & Vector & List \\
+ & (\%) & & & (ms) & (ms) \\
+\midrule
+Always & 100.00 & 0.022778 & 0.124637 & 2.451 & 2.448 \\
+Initial only & 0.43 & 0.010074 & 0.063291 & 1.634 & 0.014 \\
+24 hours & 2.62 & 0.012727 & 0.082755 & 1.689 & 0.064 \\
+30 minutes & 14.07 & 0.018263 & 0.106304 & 1.770 & 0.347 \\
+Ten events & 11.73 & 0.017712 & 0.109405 & 1.762 & 0.289 \\
+Three events & 36.50 & 0.021065 & 0.118067 & 1.942 & 0.890 \\
+$\mathrm{OR}(2,5\,\mathrm{min})$ & 59.76 & 0.022642 & 0.122226 & 2.137 & 1.462 \\
+\midrule
+Controller $q_{75}$ & 11.19 & 0.017089 & 0.101481 & 1.772 & 0.277 \\
+Controller $q_{25}$ & 58.92 & 0.021916 & 0.120454 & 2.150 & 1.460 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+The 24-hour rule reduced \ndcg{} by 44.1\% relative to a fresh representation. Its paired difference was $-0.010051$ and the 95\% interval was $[-0.015847,-0.006196]$. Shortening the threshold to 30 minutes reduced the relative loss to 19.8\%. The corresponding difference was $-0.004515$, with interval $[-0.006604,-0.002733]$. Both rules checked the cache on request. The representation used for a prediction could therefore be much younger than the threshold.
+
+The combined two-event or five-minute rule retained 99.4\% of the fresh \ndcg{} point estimate. Its difference from fresh was $-0.000136$ with interval $[-0.000614,0.000384]$. Its \recall{} fell by 0.002412, with interval for the signed difference $[-0.003605,-0.001170]$. In list mode the rule took 59.7\% of the time for always refreshing. In vector mode it took 87.2\%.
+
+Fig.~\ref{fig:frontier} shows how the cost of scoring changed the observed frontier. For instance, the three-event rule required 1.942\,ms with the vector alone and 0.890\,ms with the saved list. Both paths returned the same ranking metrics. A separate development check compared 218 policy--period results obtained from full ranks and stored lists. All three measured cutoffs, including a diagnostic hit at rank one, agreed for all rows.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\linewidth]{policy-frontiers.pdf}
+\caption[Quality and Cost of the Two Cache Designs]{Observed quality and cost for 106 simple rules and two controller thresholds on cohort~A. Circles and triangles mark simple rules. Stars mark each controller at its two serving costs. Steps give the best observed quality up to each cost in the corresponding design.}
+\label{fig:frontier}
+\end{figure}
+
+The 64-component vector occupied 256 bytes per user in single precision. A list of 100 eight-byte indices added 800 bytes, bringing the payload to 1\,056 bytes per user. Both figures excluded the listening history, cache keys, timestamps and allocator overhead. The benchmark process reached a peak resident size of 1\,595\,MiB, which included the model, arrays and runtime.
+
+\FloatBarrier
+\section{Refresh Decisions Based on Age and Activity}
+\label{sec:controller-results}
+
+\subsection{Fitting the Controller}
+\label{sec:fit-results}
+
+The first eight days of CT supplied 1\,468\,108 distinct request--cache pairs for \ceMain{}. Of 133\,945 requests, 133\,110 had at least one alternative stale state. After weighting the states of each request equally, 3.62\% of the labels were positive and 1.63\% were negative. The remaining labels were zero.
+
+The controller had 1\,377 trainable parameters. Training used AdamW \cite{AdamW} with learning rate 0.001, weight decay 0.0001 and batches of 4\,096 examples. The best weighted mean squared error on the two early-stopping days was 0.014937 at epoch two. Training stopped after seven epochs, five without improvement. The optimizer loop and validation took 1.61 seconds on the CPU. This time excluded preparation of the counterfactual rankings.
+
+\subsection{Prespecified Comparisons}
+\label{sec:primary-results}
+
+The last four days of CT contained 65\,619 requests and 51\,894 targets. The two selected controller thresholds were 0.018530 for $q_{75}$ and 0.006717 for $q_{25}$, rounded here to six decimal places. The higher threshold caused fewer refreshes. Table~\ref{tab:primary} reports the paired differences on cohort~A using the original unrounded thresholds and scores.
+
+\begin{table}[htbp]
+\centering
+\caption[Paired Controller Comparisons on Cohort A]{Age and Activity Controller Minus Prespecified Simple Rule on 40\,638 Targets in Cohort A}
+\label{tab:primary}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrr@{}}
+\toprule
+Contrast & Metric & Difference & Interval \\
+\midrule
+$q_{75}$ vs.\ ten events & \ndcg{} & $-0.000622$ & $[-0.001771, 0.000504]$ \\
+$q_{25}$ vs.\ $\mathrm{OR}(2,5\,\mathrm{min})$ & \ndcg{} & $-0.000726$ & $[-0.001389,-0.000112]$ \\
+\midrule
+$q_{75}$ vs.\ ten events & \recall{} & $-0.007924$ & $[-0.010792,-0.005049]$ \\
+$q_{25}$ vs.\ $\mathrm{OR}(2,5\,\mathrm{min})$ & \recall{} & $-0.001772$ & $[-0.003347,-0.000348]$ \\
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\begin{minipage}{\linewidth}
+\footnotesize\singlespacing
+Intervals use a paired user bootstrap. Each primary \ndcg{} contrast has a 97.5\% interval. Secondary \recall{} intervals are pointwise 95\%.
+\end{minipage}
+\end{table}
+
+At the lower budget, the \ndcg{} interval included zero. The controller took 3.9\% less time than the ten-event rule with the list cache and 0.6\% more with the vector cache. Its \recall{} was lower in both implementations. At the higher budget, the controller's \ndcg{} interval lay below zero. Its mean list cost differed from the combined rule by only 0.0013\,ms per request. The observed difference in timing was small compared with the variation between workload blocks.
+
+Both controllers were also compared with the prespecified expected mixtures of two simple policies. The pointwise 95\% \ndcg{} intervals for those comparisons included zero. Both \recall{} intervals lay below zero. None of the four comparisons supplied evidence of a consistent benefit from the learned refresh decisions.
+
+\subsection{Development Checks on the Learning Objective}
+\label{sec:other-controllers}
+
+The smaller pilot provided three checks on the controller design. First, a ridge regression model and two neural controllers were fitted to the same 402\,350 examples from the seed-43 student. The neural controllers reduced early-validation mean squared error by 1.52\% and 1.29\% relative to ridge regression. At the three CT budgets, all six paired \ndcg{} intervals against the corresponding expected mixtures of simple policies included zero on PV.
+
+Second, an alternative label averaged the gain at the current request and the next four requests from the same listener. It held each of the two candidate snapshots fixed over the horizon. This raised the fraction of nonzero labels from 8.9\% to 22.2\%. The resulting policy had lower \ndcg{} point estimates and slightly lower costs than the immediate-gain controller at all three settings on PV.
+
+Third, repeating the immediate-gain comparison on the seed-42 student yielded three more \ndcg{} intervals against expected mixtures that included zero. This check varied the encoder training seed. The two controller seeds in the first check varied the predictor initialization and training order for one encoder.
+
+A separate exploratory experiment on \ceMain{} added four features derived from the latest observed track. They described repetition of the last cached track, membership in the cached window, embedding similarity to the last cached track and training frequency. The relative reduction in early-validation mean squared error was 0.121\%, below the predefined 1\% threshold for further evaluation. This variant received no policy replay or final evaluation.
+
+\section{Decisions Informed by the Stored Ranking}
+\label{sec:extended-results}
+
+\subsection{Development of the Two Recommenders}
+\label{sec:candidate-results}
+
+For the larger sample, PV contained 113\,258 requests by 824 listeners and 88\,425 eligible targets by 805 listeners. At the ten-event threshold, the long encoder ran 13\,298 times. Returning its saved list unchanged yielded 0.028997 \ndcg{} and 0.174905 \recall{}. Combining the delayed long branch with a fresh two-event branch over the whole catalog yielded 0.038017 and 0.176896. Restricting the same mixture to the saved hundred, the latest two tracks and frequent successors gave 0.040113 and 0.210336. Mean CPU time fell from 3.994 to 0.550\,ms per request. Restricting the candidates changes which tracks can compete for the first ten positions. This is a different ranking procedure.
+
+The small neural rerankers had 321 parameters each. They used AdamW with learning rate 0.003, weight decay 0.0001 and batches of 512. Of the 106\,955 targets in the first eight days of CT, the expanded encoder list contained 29\,193 and the history ranker's candidate set contained 33\,803. A further 23\,900 targets determined checkpoint selection over the following two days. The two networks reached their best \ndcg{} at epochs 19 and 20, respectively.
+
+On PV, learned reranking of the expanded list yielded 0.097549 \ndcg{} and 0.232355 \recall{}. The history ranker reached 0.128241 and 0.291332. The difference was largely attributable to retrieval. Among targets available only to the history ranker, 10\,642 added 0.035621 to its overall \ndcg{} advantage. Targets available to both rankers or only to the encoder-based system together offset 0.004929 of this gain.
+
+\subsection{Fitting the Extended Controller}
+\label{sec:extended-controller}
+
+Adding ten inputs increased the parameter count of the controller from 1\,377 to 1\,697. The early-stopping mean squared error for \ceMain{} fell from 0.014937 to 0.013747. For the history ranker, it fell from 0.070931 to 0.054665. The latter comparison used 246\,792 training pairs from the two days available after checkpoint selection for the ranker. The two errors concern different recommendation systems and different time intervals.
+
+For both recommenders the selected simple control was a refresh after three new plays. On PV, the extended controller improved \ndcg{} over this control by 0.002587 for \ceMain{} and 0.041882 for the history ranker. Its mean time was also higher, by 8.4\% and 18.1\%, respectively. This motivated the comparison with the best simple rule under the entire nominal ceiling. For both recommenders this rule refreshed after four minutes. All thresholds and comparison rules were held fixed for cohort~B.
+
+\subsection{Transfer to Cohort B}
+\label{sec:cohort-b}
+
+Of the 1\,024 listeners in cohort~B, 1\,011 made 227\,392 requests covering 279\,722 plays. The vocabulary covered 161\,963 of 177\,657 positive plays with a preceding history, or 91.17\%. The covered plays came from 975 listeners. Table~\ref{tab:list-controllers} reports the results. Each timing used a sample of 1\,024 requests with replacement at the observed refresh fraction, rounded to the nearest request. The service ran on the CPU with four PyTorch threads and a batch size of one. After 16 warm-up requests, eight blocks of 128 requests measured each path in randomized order. The hardware backend and workload differ from those in cohort~A.
+
+\begin{table}[!htbp]
+\centering
+\caption[Refresh Policies on Cohort B]{List Refreshes, Quality and Mean CPU Time per Request on Cohort B}
+\label{tab:list-controllers}
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrr@{}}
+\toprule
+Ranker & Policy & Refresh (\%) & \ndcg{} & \recall{} & Time (ms) \\
+\midrule
+\ceMain{} & Always & 100.00 & 0.022511 & 0.129165 & 2.0893 \\
+ & Three plays & 36.73 & 0.021317 & 0.124201 & 0.7526 \\
+ & Four minutes & 48.00 & 0.021913 & 0.126084 & 0.9987 \\
+ & Age and activity & 36.44 & 0.020995 & 0.121583 & 0.7770 \\
+ & Extended & 33.21 & 0.022848 & 0.124806 & 0.7068 \\
+\midrule
+History & Always & 100.00 & 0.086492 & 0.215055 & 0.1721 \\
+ & Three plays & 36.73 & 0.057558 & 0.204744 & 0.0633 \\
+ & Four minutes & 48.00 & 0.069263 & 0.209153 & 0.0834 \\
+ & Age and activity & 41.11 & 0.065646 & 0.199879 & 0.0804 \\
+ & Extended & 27.85 & 0.079589 & 0.203497 & 0.0635 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+The two primary scheduling comparisons used the same recommender on each side. The extended controller improved \ndcg{} over the three-event rule by 0.001531 for \ceMain{} and 0.022032 for the history ranker. The respective 98.75\% intervals were $[0.001036,0.002031]$ and $[0.017226,0.027259]$. For \ceMain{}, mean time was 6.1\% lower. For the history ranker, mean time was 0.38\% higher, a difference of about a quarter of a microsecond in this sample. The \recall{} intervals for the same comparisons both included zero.
+
+Fig.~\ref{fig:controller-effects} shows how the comparison changes with the reference. The extended controller had higher \ndcg{} than the four-minute rule for both rankers and required less mean time. Its \recall{} was lower by 0.001278 and 0.005656, respectively. Relative to the expected mixtures chosen to match costs on CT, the \ndcg{} gains were 0.001415 and 0.014189. Actual measured mean times on cohort~B were below the corresponding mixture estimates of 0.7996 and 0.0731\,ms.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{controller-effects.pdf}
+\caption[Differences Between Refresh Policies on Cohort B]{Extended controller minus each reference on cohort~B, in thousandths of the metric. Points show paired differences and horizontal lines show user bootstrap intervals. Diamonds mark the two primary scheduling contrasts with 98.75\% intervals. Circles use pointwise 95\% intervals. Each panel has its own horizontal scale.}
+\label{fig:controller-effects}
+\end{figure}
+
+The remaining two primary comparisons changed the recommender. With every list fresh, the history ranker exceeded \ceMain{} by 0.063981 \ndcg{}, with a 98.75\% interval of $[0.053820,0.074680]$. Learned reranking of the expanded ten-event cache improved on the unmodified cache by 0.035469, with a 98.75\% interval of $[0.029866,0.041789]$. The latter gain came with a 40.7\% increase in mean time, from 0.2647 to 0.3722\,ms. Against the expected mixture of simple policies at 0.3768\,ms on the same cohort, the reranker's advantage was 0.034772. Appendix~\ref{app:reproduction} describes the development checks required before testing these variants.
+
+The fresh history ranker recovered every target present in its current window. These repeats accounted for 26\,786 of 161\,963 targets, or 16.54\%, and 95.66\% of its total \ndcg{} advantage over fresh \ceMain{}. Outside the window, the history ranker obtained 0.010696 \ndcg{} against 0.007369 for \ceMain{}, but only 0.059515 \recall{} against 0.093729. This loss of coverage motivated the personal memory experiment.
+
+Two additional retrieval checks illustrate the limits of these comparisons. With the larger short encoder and restricted candidates, the two-branch mixture obtained 0.023228 \ndcg{} and 0.131061 \recall{} in 0.6094\,ms. Filling the history ranker's unused places from the ten-event encoder cache yielded 0.088875 and 0.223860 in 0.3874\,ms. The latter variant exceeded the history ranker in both metrics on cohort~B, while on PV the change in \ndcg{} had the opposite sign. Its mean time was more than twice that of the fresh history ranker.
+
+\subsection{Refresh Timing Under Controlled Conditions}
+\label{sec:quota-results}
+
+A comparison of two policies with different refresh rates can confound the number of updates with their timing. In the first diagnostic of Section~\ref{sec:matched-timing}, the 824 initial requests and 37\,204 complete three-request blocks on PV contained 87\,700 eligible targets from 797 listeners. Excluding the incomplete blocks removed 822 requests and 725 targets from the quality comparison. Every policy made 38\,028 refreshes, with the same number for each listener.
+
+When the six agreement inputs were added to the twelve other inputs, \ndcg{} increased by 0.000435 for \ceMain{} and 0.001436 for the history ranker. The paired 97.5\% intervals from 2\,000 resamples were $[0.000003,0.000894]$ and $[0.000694,0.002180]$. The first lower bound was close to zero. A follow-up check increased the number of resamples to 100\,000 and repeated training with four additional paired initializations. The \ndcg{} difference was positive and the \recall{} difference negative in all five pairs for each ranker. Averaging the contribution of each event across the five runs gave \ndcg{} differences of 0.000356 and 0.000839. The respective 97.5\% intervals were $[0.000093,0.000631]$ and $[0.000242,0.001442]$. These intervals condition on the five runs.
+
+The second diagnostic used each policy's original sequence of refresh intervals on PV. Against the average of all cyclic shifts, the extended controller gained 0.003283 \ndcg{} for \ceMain{} and 0.029841 for the history ranker. The corresponding 97.5\% intervals from 10\,000 resamples were $[0.002514,0.004206]$ and $[0.025635,0.034534]$. Thus the observed performance depends on which plays fall near a refresh, even after fixing each listener's distribution of cache age in requests. These development comparisons do not supply a new independent test.
+
+\subsection{Continuous Processing on the Development Stream}
+\label{sec:continuous}
+
+To check the sampled timings, a separate implementation processed all 113\,258 PV requests in chronological order with live per-listener caches and queues of past timestamps. The five policies for each recommender made the same 1\,132\,580 refresh decisions as the offline replay. Two \ceMain{} targets shifted by one place around rank 40 in some paths. No contribution to either evaluation metric changed.
+
+The extended controller reduced mean time from 2.1841 to 0.8701\,ms for \ceMain{} and from 0.1737 to 0.0739\,ms for the history ranker. The 95th percentile changed from 2.5332 to 2.4005\,ms and from 0.1948 to 0.1975\,ms, respectively. Full-stream means were 10.5--11.6\% above the earlier sampled means for \ceMain{} and 0.3--3.0\% above them for the history ranker. For each ranker the five policies retained their order by mean time. The absolute timing estimates depend on how the workload is measured.
+
+\section{Reuse of Intermediate Attention States}
+\label{sec:kv-results}
+
+\subsection{Controlled Changes in Position and Context}
+\label{sec:kv-controls}
+
+The CPU prototype used the frozen seed-43 student, synthetic sequences of valid identifiers and five random seeds. Table~\ref{tab:kv} reports the number of final vectors satisfying~\eqref{eq:kv-tolerance}. The test also compared the explicit reference implementation with the encoder's ordinary forward pass on five right-aligned inputs. All five matched exactly.
+
+\begin{table}[htbp]
+\centering
+\caption[Numerical Tests of Key and Value Reuse]{Final User Vectors Matching Full Recomputation in Single Precision}
+\label{tab:kv}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+Update & Matches & Largest absolute error \\
+\midrule
+Fixed positions, append only & 40/40 & $8.58\times 10^{-6}$ \\
+Right-aligned append & 0/5 & 5.32 \\
+Sliding window, shifted positions & 0/5 & 4.99 \\
+Rebuild after eviction & 5/5 & $1.14\times 10^{-5}$ \\
+Fixed positions, eviction, one layer & 5/5 & $5.72\times 10^{-6}$ \\
+Fixed positions, eviction, two layers & 0/5 & 10.90 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Appending to a prefix with unchanged positions matched the reference for all eight prefix lengths in every seed. Under the trained right alignment, appending one token shifted earlier positions and all five comparisons failed. Evicting a token while preserving positions isolated a second source of error. The one-layer model passed, while the two-layer model failed for every seed. Rebuilding the window passed the combined absolute and relative tolerance in all cases.
+
+The projected keys and values occupied $2\times2\times50\times64\times4=51\,200$ bytes per user at a full window, or 200 times the final vector payload. The tests ruled out direct reuse of shifted entries in the trained encoder.
+
+\subsection{Aligned Prefixes in Listening Histories}
+\label{sec:aligned-prefix-results}
+
+The second implementation checked for identical prefixes in successive windows of the same listener. Table~\ref{tab:prefix-counts} reports how often matching positions allowed reuse on PV for \ceMain{}. The counts exclude the first refresh for each of the 824 active listeners. A common prefix could occur when several copies of the same track occupied the earliest positions in a window.
+
+\begin{table}[htbp]
+\centering
+\caption[Reuse Opportunities in the Validation Stream]{Aligned Prefixes and Reusable Positions After Initialization}
+\label{tab:prefix-counts}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Rule & Refreshes & With prefix & Positions reused & Share \\
+\midrule
+Always & 112\,434 & 3\,090 & 13\,540 & 0.241\% \\
+Ten events & 12\,474 & 148 & 849 & 0.136\% \\
+$\mathrm{OR}(2,5\,\mathrm{min})$ & 66\,693 & 1\,775 & 7\,491 & 0.225\% \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+The numerical and timing checks used the always-refresh path. It had 113\,258 requests including initialization. Of the 3\,090 pairs with a nonempty common prefix, 75 had identical windows. All output vectors passed~\eqref{eq:kv-tolerance}. The maximum absolute error was $9.54\times10^{-6}$.
+
+An initial score check on 256 windows with a common prefix found 19 scores outside tolerance. Extending the same check to all 3\,090 eligible windows gave 152 such scores in 12 windows out of 754\,559\,460 scores examined. None belonged to the reference top 100. In two windows the order of tracks below the tenth position changed within the top 100. The first ten positions and membership of the top 100 agreed throughout. These checks used batches of 16 for catalog scoring and the same tie rule on both paths.
+
+The CPU timing experiment interleaved three single-request implementations in random order within each of 443 chronological blocks. Each path processed the entire stream after a 64-request warm-up. On one CPU thread, the ordinary encoder averaged 0.2993\,ms per update in the first run and 0.2546\,ms in the repeat. Explicitly projecting and rebuilding all keys and values took 0.2316 and 0.1983\,ms. The same implementation with prefix checks and reuse took 0.2328 and 0.1984\,ms. Neither run showed a saving from prefix reuse. These timings ended at the user vector and excluded the scoring operation.
+
+\section{Remembering Earlier Personal Transitions}
+\label{sec:memory-results}
+
+\subsection{Development Checks on the Two List Changes}
+\label{sec:memory-pv}
+
+The memory experiment began with the fresh history ranker on PV. A map of 128 transitions supplied the most recent successor of the latest track, if available, and additional tracks for the end of the list. Promoting a successor alone raised \ndcg{} from 0.128241 to 0.138357 and \recall{} from 0.291332 to 0.303998. Adding tracks only at the end left \ndcg{} unchanged and raised \recall{} to 0.305027. Combining both changes yielded 0.138357 and 0.312378. The two retrieval gains overlap because the promoted successor can also be one of the recent sources of a transition.
+
+With both changes, the number of additional top-100 hits on PV was 2\,746, against 885 lost hits. All membership changes concerned tracks outside the last 50 listens. To test sensitivity to the ordering of simultaneous events, a separate variant recorded transitions only between consecutive groups containing one play each. With 128 entries this gave 0.138938 \ndcg{} and 0.312219 \recall{}. The base ranker still saw its original history.
+
+The extended controller with 128 entries reached 0.130742 \ndcg{} and 0.293865 \recall{} on PV. Both estimates were slightly above the scores for the fresh history ranker without this memory. Mean time fell from 0.1685 to 0.0930\,ms. The differences in the system concerned both memory and refresh frequency. A sensitivity check with 512 entries gave higher point estimates on PV, motivating its inclusion in the next test. No capacity was selected on cohort~C.
+
+\subsection{Joint Comparison on Cohort C}
+\label{sec:cohort-c}
+
+The last test covered 229\,816 requests and 283\,277 plays by 1\,009 active listeners. Of 184\,348 positive plays with a preceding history, 168\,070 were in the vocabulary. The coverage was 91.17\%, with eligible targets from 963 listeners. Each of the nine variants in Table~\ref{tab:memory-service} processed the entire stream with its own per-listener state. A separate 64-request warm-up preceded the measurement. The order of the variants was randomized within each block of 256 chronological requests. CPU thread count and batch size were the same as for cohort~B. The timed operation included updating the map after returning the prediction.
+
+\begin{table}[!htbp]
+\centering
+\caption[Personal Memory and Refresh Schedules on Cohort C]{Quality and CPU Time per Request for Three Refresh Schedules and Three Memory Capacities on Cohort C}
+\label{tab:memory-service}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Policy & Entries & \ndcg{} & \recall{} & Mean (ms) & p95 (ms) \\
+\midrule
+Always & 0 & 0.102058 & 0.237853 & 0.18383 & 0.23271 \\
+ & 128 & 0.116658 & 0.280336 & 0.21053 & 0.27396 \\
+ & 512 & 0.124397 & 0.292003 & 0.21069 & 0.27329 \\
+\midrule
+Three plays & 0 & 0.069240 & 0.226840 & 0.06781 & 0.22388 \\
+ & 128 & 0.084225 & 0.269525 & 0.09143 & 0.25813 \\
+ & 512 & 0.092323 & 0.281639 & 0.09207 & 0.25821 \\
+\midrule
+Extended & 0 & 0.094500 & 0.225805 & 0.06959 & 0.24117 \\
+ & 128 & 0.109403 & 0.267900 & 0.09344 & 0.27708 \\
+ & 512 & 0.117414 & 0.280002 & 0.09420 & 0.27783 \\
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\begin{minipage}{.96\linewidth}
+\footnotesize\singlespacing
+Entries denote the maximum number of personal transitions retained. All variants use the same history ranker. The last column gives the 95th percentile of request processing time.
+\end{minipage}
+\end{table}
+
+The controller refreshed 66\,958 times, or on 29.14\% of requests, compared with 83\,662 refreshes for the three-event rule. Changing the capacity did not change any decision for a given schedule. All six primary differences in Table~\ref{tab:memory-contrasts} had positive lower bounds. The two comparisons involving the controller measure the combined effect of more history and fewer recomputations.
+
+\begin{table}[!htbp]
+\centering
+\caption[Primary Comparisons for Personal Memory]{Differences From Fresh Ranking Without Memory on Cohort C}
+\label{tab:memory-contrasts}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrr@{}}
+\toprule
+Policy and entries & Metric & Difference & Lower & Upper \\
+\midrule
+Always, 128 & \ndcg{} & 0.014599 & 0.011285 & 0.018573 \\
+ & \recall{} & 0.042482 & 0.034590 & 0.051359 \\
+Extended, 128 & \ndcg{} & 0.007345 & 0.003909 & 0.011247 \\
+ & \recall{} & 0.030047 & 0.021832 & 0.039133 \\
+Extended, 512 & \ndcg{} & 0.015355 & 0.011081 & 0.020219 \\
+ & \recall{} & 0.042149 & 0.033123 & 0.052171 \\
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\begin{minipage}{.96\linewidth}
+\footnotesize\singlespacing
+Lower and upper bounds are paired user bootstrap percentiles with a Bonferroni adjustment for six comparisons. The individual confidence level is approximately 99.17\%.
+\end{minipage}
+\end{table}
+
+With 512 entries the extended controller required 48.8\% less mean time than the fresh ranker without memory. The 95th percentile rose by 19.4\%. Both findings are consistent with the controller avoiding work on most requests while adding a decision and a memory update on the slower refresh path.
+
+At a fixed capacity of 512, the controller lost 0.006983 \ndcg{} and 0.012001 \recall{} relative to constant recomputation. Against the three-event rule at that same capacity, the controller gained 0.025091 \ndcg{}, with a 95\% interval of $[0.020849,0.029778]$. Its \recall{} was lower by 0.001636, with a signed interval of $[-0.003145,-0.000272]$. The best scores on both metrics came from always refreshing with 512 entries. These secondary results distinguish the value of the memory from the cost of updating the underlying ranking less often.
+
+\subsection{Which Tracks Gained Positions?}
+\label{sec:memory-groups}
+
+Of the 168\,070 targets, 32\,120 occurred in the most recent 50 listens, 99\,331 occurred only earlier, and 36\,619 were absent from the entire available history of the listener. Fig.~\ref{fig:memory-shift} decomposes the last comparison in Table~\ref{tab:memory-contrasts}. The overall gain came from tracks previously heard outside the current window. In this group \recall{} rose from 0.057676 to 0.152148. For recent repeats it fell from 1.000000 to 0.947416. For previously unobserved tracks it fell from 0.058085 to 0.041399.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{memory-contributions.pdf}
+\caption[Contributions of Earlier Plays on Cohort C]{Contributions to the difference between the extended controller with 512 entries and the fresh ranker without extra memory on cohort~C. The left panel gives each group's contribution to overall \ndcg{} in thousandths. The right panel gives the net change in retrieved targets. The three groups partition the same 168\,070 plays.}
+\label{fig:memory-shift}
+\end{figure}
+
+A total of 11\,038 targets entered the first 100 and 3\,954 left, giving 7\,084 additional hits. The result also held in direction when each listener received the same weight. Mean per-listener \ndcg{} increased from 0.126645 to 0.135527, and mean per-listener \recall{} increased from 0.297268 to 0.331507. The improvement in event-weighted \ndcg{} was larger among the 78\,708 organic plays, from 0.195180 to 0.223710, than among the 89\,362 recommendation-driven plays, from 0.020039 to 0.023791. The source of a play was observed only for analysis.
+
+\subsection{Storage and Implementation Cost}
+\label{sec:packed-results}
+
+Each retained transition needs two 32-bit identifiers. Storing 512 pairs and the latest track takes 4\,100 bytes before metadata. In cohort~C the Python implementation ended with an average of 430.5 pairs and an estimated 64\,803 bytes of objects per active listener. The estimate includes the ordered dictionary and counts identifiers as separate integers. It excludes the external user index and heap fragmentation.
+
+A development check replaced the dictionary with one fixed-width row per active listener. The row stored the pairs in order of last update, the latest track and the number of occupied entries. This required 4\,104 bytes at capacity 512 and 1\,032 bytes at capacity 128, irrespective of occupancy. A C++ routine searched the row and produced the corrected list. A second call recorded the observed transition.
+
+Three continuous CPU runs on PV compared the two implementations with the same extended controller. Across both capacities and all three runs, every one of the 679\,548 paired lists agreed in all 100 positions. The final state of every listener also agreed, including the eviction order. At capacity 512, the compact implementation reduced mean request time by 16.9--17.2\% and the 95th percentile by 9.5--9.9\% relative to the Python implementation within the same run. It still added about 0.010\,ms per request relative to omitting the memory. The measurements in Table~\ref{tab:memory-service} use the original Python implementation throughout.
+
+\subsection{Protecting Previously Unobserved Tracks}
+\label{sec:protected-results}
+
+The loss of previously unobserved tracks in cohort~C prompted one further development experiment. Can a personal memory preserve their positions without storing the entire set of past plays? Let $S$ contain the tracks in the current window, the keys of the personal map and the stored successor of the latest track, if available. Every member of $S$ has been heard before. The converse need not hold because the map has limited capacity.
+
+The revised rule leaves the first position and every position occupied by a track outside $S$ unchanged. It can promote the stored successor within the remaining positions. If it needs a new place, it must remove a permitted track below rank ten and outside the current window. With no such place, it skips the insertion. The strict version also fixes the positions of all tracks in the window. Any track never heard before is outside $S$ and cannot be introduced by the memory. Its rank or absence is therefore preserved at a fixed base ranking.
+
+On PV, the main comparison used the strict rule with 512 entries, a single successor and no other additions. Against the fresh history ranker without memory, \ndcg{} increased from 0.128241 to 0.132685 and \recall{} from 0.291332 to 0.313712. The respective 97.5\% intervals for the gains were $[0.003083,0.006356]$ and $[0.018214,0.027017]$ from 10\,000 paired user resamples. All 17\,559 previously unobserved targets and 16\,641 recent repeats retained their positions or their absence from the top 100. The remaining 54\,225 earlier repeats accounted for 2\,040 additional hits and 61 lost hits. Mean CPU time increased from 0.2188 to 0.2471\,ms in a paired continuous replay.
+
+Allowing recent repeats to change position while keeping previously unobserved tracks fixed gave 0.145062 \ndcg{} at the same 0.313712 \recall{}. Adding up to 16 older tracks in the available positions reduced \recall{} to 0.299067 for both rules. Additional replacements can remove useful candidates when the set of permitted positions is small. Neither protected variant was tested on a new cohort.
+
+\section{When Is a Learned Ranker Necessary?}
+\label{sec:personal-baselines}
+
+Could personal transitions alone support a competitive ranking? Two development experiments used the same 50-event window and 512-entry map on PV after all three tests on new listeners.
+
+\subsection{Direct Ranking by Personal History}
+\label{sec:simple-memory}
+
+The first rule listed tracks by recency, first from the window and then from the personal map. A second rule put the latest track's last known successor first whenever available. A third also inserted up to 16 frequent training successors between the window and older sources. All three skipped duplicates and filled any gaps from training popularity.
+
+On PV, recency alone gave 0.051363 \ndcg{} and 0.267062 \recall{}. Moving the personal successor to the front raised these to 0.141318 and 0.293831. Including training successors yielded 0.141315 and 0.317105. In the two prespecified comparisons against a fresh history ranker with 512 entries, this third rule lost 0.005427 \ndcg{} and 0.005756 \recall{}. The 97.5\% intervals from 10\,000 paired user resamples were $[-0.009664,-0.001280]$ and $[-0.009813,-0.001781]$.
+
+The third rule ranked the target first in 11.82\% of cases, compared with 9.10\% for the fresh neural ranker. It averaged 0.0169\,ms per request against 0.2488\,ms for the fresh ranker and 0.1241\,ms for the controller with the same memory. Yet none of the 17\,559 previously unobserved targets entered its top ten. The recent tracks often already occupied those places.
+
+\subsection{Calling the Ranker Selectively}
+\label{sec:selective-ranker}
+
+The selective policy in Table~\ref{tab:selective-ranking} used the third rule when the map contained a successor for the latest track and the fresh neural ranker otherwise. Both branches updated the map after prediction. A new continuous replay measured all three paths together.
+
+\begin{table}[!htbp]
+\centering
+\caption[Conditional Use of the History Ranker on Validation]{Conditional Ranking on Validation With 512 Personal Transitions}
+\label{tab:selective-ranking}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Ranking & Calls & \ndcg{} & \recall{} & Mean (ms) & p95 (ms) \\
+\midrule
+Neural & 113\,258 & 0.146741 & 0.322861 & 0.248100 & 0.275750 \\
+Direct & 0 & 0.141315 & 0.317105 & 0.017173 & 0.029756 \\
+Selective & 47\,310 & 0.146751 & 0.324252 & 0.116280 & 0.267375 \\
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\begin{minipage}{.96\linewidth}
+\footnotesize\singlespacing
+Calls count executions of the network. All times include updating the map and returning a new list.
+\end{minipage}
+\end{table}
+
+The selective rule called the network on 41.77\% of requests and reduced mean processing time by 53.1\% relative to calling it on every request. Its \ndcg{} difference from constant neural ranking was 0.000009, with a pointwise 95\% interval of $[-0.003075,0.003171]$. Its \recall{} difference was 0.001391, with interval $[-0.001353,0.004164]$. Both intervals allow a loss. The near agreement of the point estimates does not establish equivalence.
+
+A retrospective control chose the network independently of context with each listener's observed frequency of neural calls. Its expected score is a weighted mean of both branches' contributions because they leave the same personal state for the next request.
+
+The two primary \ndcg{} differences were 0.005436 over direct ranking alone and 0.003536 over the expected mixture. Their 97.5\% intervals from 10\,000 paired user resamples were $[0.003825,0.007391]$ and $[0.002524,0.004619]$. For targets without an available personal successor, the network improved \ndcg{} from 0.016952 to 0.030514. Where a successor was available, the two branches differed by less than 0.00002. The selective rule recovered some top-ten hits on previously unobserved tracks, reaching 0.012216 \ndcg{} in that group compared with 0.014312 for the fresh neural ranker.
+
+\section{Refreshing the Long Branch of a Fixed Mixture}
+\label{sec:dual-refresh}
+
+The pilot in Section~\ref{sec:fixed-mixture} allowed different schedules to use different weights. A separate development check kept the short-branch weight at 0.4 throughout. Here a cache hit preserved only the long vector for scoring. The service still encoded the latest two plays and recomputed the combined scores over 114\,125 tracks. Table~\ref{tab:dual-refresh} in Appendix~\ref{app:reproduction} gives all six schedules and their measured costs.
+
+The primary comparisons used the matched three-request blocks from Section~\ref{sec:matched-timing}. Including initialization, each of the three constrained rules made 10\,037 long-branch updates on 29\,679 requests. The 23\,172 eligible plays came from 207 listeners. The extended controller reached 0.059837 \ndcg{} compared with 0.058565 for the fixed second position and 0.059349 for the age and activity controller. The differences were 0.001272 and 0.000488. Their 97.5\% intervals from 10\,000 paired listener resamples were $[-0.000143,0.002769]$ and $[-0.000867,0.001895]$. Neither comparison established a clear advantage.
+
+Across all 29\,914 requests, including incomplete blocks, the extended controller reduced the number of long-branch calls by 66.3\% relative to constant recomputation. Mean time fell by only 7.2\%, from 4.9323 to 4.5768\,ms. On 19\,680 of the 19\,824 cache hits the ordered top 100 differed from the list at the last long-branch update. A saved vector could therefore remain useful even when its associated list no longer represented the current mixture.

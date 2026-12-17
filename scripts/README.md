@@ -1,11 +1,25 @@
 # Скрипты
 
-Текущие скрипты: локальная сборка LaTeX и подготовка Yambda. Содержимое `legacy/` импортировано из предыдущей работы.
+Сборка LaTeX, подготовка Yambda и проверка экспериментов выполняются локально. В [указателе исследований](../reports/experiments/maintenance-studies.md) перечислены доступные без исходных событий проверки и зависимости от архивов. Содержимое `legacy/` импортировано из предыдущей работы.
 
 | Путь | Назначение |
 | --- | --- |
-| `build-thesis.sh` | Сборка диплома через `latexmk`, pdfLaTeX и Biber; результат — `build/latex/thesis.pdf`. С флагом `--sync` предварительно подтягивает актуальные черновики и ссылки из `Marginalia` |
-| `sync_marginalia.mjs` | Синхронизация черновиков глав (`kind=draft`) и новых библиографических ключей из SQLite БД `Marginalia` в `thesis/chapters/*.tex` и `thesis/ref.bib` по `configs/thesis/marginalia-sync.json` (поддерживает `--check`, `--dry-run`, `--push-refs`) |
+| `build-thesis.sh` | Сборка диплома через `latexmk`, pdfLaTeX и Biber; результат — `build/latex/thesis.pdf`. С флагом `--sync` предварительно экспортирует черновики и ссылки из Marginalia |
+| `sync_marginalia.mjs` | Импорт черновиков и ссылок из Marginalia. Для глав с пометкой `% Maintained in LaTeX.` экспортирует отдельную копию в `build/marginalia/chapters/`. [Правила и команды](../thesis/README.md#marginalia) |
+| `plot_thesis_results.py` | Векторные графики для глав диплома из опубликованных JSON и CSV. Чтение событий и обучение не требуются |
+| `replay_hybrid_lags.py` | Парные потери при фиксированном весе двух ветвей и одинаковом множестве целей |
+| `diagnostics/fixed_mixture_schedules.py` | Контроль расписаний при едином весе смеси. При попадании в кэш сохраняется полный расчёт актуальных оценок короткой ветви |
+| `cached_candidates.py`, `evaluate_cached_candidates.py`, `transfer_cached_candidates.py` | Ограниченный отбор по сохранённой выдаче, короткому энкодеру и переходам. Пилот и перенос на тысячу слушателей |
+| `cache_ranker.py`, `history_candidates.py`, `train_cache_ranker.py`, `evaluate_cache_ranker.py` | Небольшие сети для сортировки списка, кандидаты из окна и оценки H10–H12 |
+| `cache_informed_controller.py`, `train_cache_informed_controller.py`, `cache_workload.py`, `evaluate_cache_informed.py`, `compare_refresh_budgets.py` | Входы контроллера, обучение и выбор порогов на CT, два способа выбора простого правила, контрольные затраты CPU |
+| `select_independent_listeners.py`, `independent_listeners.py`, `evaluate_independent_listeners.py` | Отбор, фиксация и проверка на группе B. Результаты можно сверить через `diagnostics/audit_independent_results.py` |
+| `continuous_service.py`, `matched_refresh_blocks.py`, `run_matched_refresh_blocks.py` | Кэш в непрерывном потоке и сравнение контроллеров при одинаковых квотах |
+| `diagnostics/matched_refresh_stability.py`, `diagnostics/refresh_rotation.py` | Чувствительность к инициализации и проверка с сохранением распределения возраста в запросах |
+| `personal_continuations.py`, `evaluate_personal_continuations.py` | Личная память о переходах, раздельный вклад продвижения и добавлений в конец списка |
+| `select_memory_listeners.py`, `memory_transfer.py`, `evaluate_memory_transfer.py` | Девять сочетаний расписания и размера памяти на группе C. Проверка агрегатов через `diagnostics/audit_memory_transfer.py` |
+| `diagnostics/incremental_history.py`, `diagnostics/packed_personal_memory.py` | Два независимых опыта с C++17. Обновление суммы голосов и компактное представление личной памяти |
+| `protected_positions.py`, `evaluate_protected_positions.py`, `diagnostics/time_protected_positions.py` | Перестановка знакомых треков с защитой позиций ранее не встречавшихся, проверка и замер на PV |
+| `personal_baselines.py`, `evaluate_personal_baselines.py`, `diagnostics/selective_ranking.py` | Контроли без обученного ранжировщика и выбор пути по наличию личного продолжения |
 | `prepare_yambda.py` | Проверенная загрузка Yambda-50M, аудит, глобальный chronological split и train-only словари; результаты только в локальном `data/` |
 | `prepare_audio_embeddings.py` | Загрузка закреплённых готовых аудиовекторов с SHA-256, индекс покрытия и строгие локальные таблицы без fallback; `prepare_yambda.py --audio-items` пересобирает все части |
 | `check_yambda.py` | Независимая проверка выгруженных Parquet: SHA-256, порядок, пересечение split, строгая прошлая история и соответствие словарю |
@@ -27,6 +41,15 @@
 | `content_refresh_features.py` / `report_content_probe.py` |4 strict-past item cues из frozen ID table/train counts, scalar/matrix parity; CT-only MSE gate≥1% до replay. Не прошедший probe не выдаётся за проверку PV quality/cost |
 | `report_student_maintenance.py` | Сравнение student43/CE42 на100 политиках, CT-selected controllers и matched simple baselines; ожидание CT-выбранных смесей, paired CI, CSV и общий frontier |
 | `replay_hybrid_sasrec.py` / `plot_sasrec_hybrid.py` | Смесь cached long / fresh recent scores с per-query z-score, alpha на CT для каждой политики и frozen PV evaluation; endpoints, CPU oracle, проверяемый resume mixture grids, CSV и quality curves; test запрещён |
+| `transfer_cached_candidates.py` | Проверка переноса смеси CE1k и короткой ветви с фиксированным весом и тем же правилом обновления на PV. |
+| `compare_refresh_budgets.py` | Отдельный контроль с лучшим правилом под общим номинальным потолком 50 % на CT. |
+| `diagnostics/incremental_history.py` / `diagnostics/history_votes.cpp` | Сдвиг окна для голосов переходов, проверка полного порядка и времени на тех же входах. Нужен C++17. |
+| `select_independent_listeners.py` / `independent_listeners.py` / `evaluate_independent_listeners.py` | Отбор непересекающейся группы по train, проверка зафиксированного протокола и однократное итоговое сравнение новых методов. |
+| `history_candidates.py` / `evaluate_cache_ranker.py` | Отбор по истории и взвешенным переходам, заполнение списка из кэша, парное сравнение H10–H12 |
+| `cache_informed_controller.py` / `train_cache_informed_controller.py` / `evaluate_cache_informed.py` / `cache_workload.py` | Обучение контроллеров на CT для двух рекомендателей, решение по содержимому кэша и измерение полного пути обработки на CPU |
+| `cache_ranker.py` / `train_cache_ranker.py` / `diagnostics/audit_cache_ranker.py` | Малый ранжировщик поверх готовых списков CE1k. Обучение на CT, независимое восстановление прослушиваний, переходов и выдачи |
+| `cached_candidates.py` / `evaluate_cached_candidates.py` | Пересортировка кэша с добавлением последних треков и продолжений из train. Сравнение с полной смесью, проверка нормировки и прямые замеры на CPU |
+| `replay_hybrid_lags.py` | Потери от фиксированного отставания длинной ветви с неизменной свежей короткой историей и весом из CT. Парное сравнение с обеими отдельными ветвями на PV |
 | `profile_sasrec_hybrid.py` / `plot_sasrec_frontier.py` | Полные CPU/MPS serving paths long/recent/hybrid, B=1/256, память, реальные refresh counts и смешанные workload checks; CT-budget selection и frontier по измеренной полной стоимости, включая прежнюю BCE-смесь |
 | `check_sasrec_short.py` | Проверка native recent2 против padded50: все CT/PV vectors, sample full-catalog scores, все recent ranks; `--full-replay` пересчитывает все выбранные смеси с прежними alpha |
 | `benchmark_sasrec_short.py` | Парные замеры короткого/padded encoder, recent-only и fresh hybrid на одних CT запросах; CPU/MPS B=1/256, перемешанный порядок, sync, memory stage snapshots |
@@ -36,6 +59,8 @@
 | `compare_student_teachers.py` | Готовые CE50 и reference student против нового student; reference ranks могут поступать из прежнего сравнения с проверкой событий и checkpoint. Фиксированные model_valid/CT/PV, paired CI, history/popularity срезы, users/days, rank transitions, training curves и явные model labels. Без test; `distill_sasrec.py` загружает single teacher без recent-ветви |
 | `prepare_seed_pair.py` / `compare_seed_pairs.py` | Парный повтор CE50/student с новым seed: сохранённая random initialization, собственный frozen teacher, одинаковые события/каталог и сравнение с готовой парой seed42. Общие метрики, paired CI внутри seed, history/popularity срезы и validation curves; без test |
 | `diagnostics/sage_fd_check.py` | Самостоятельная численная диагностика опубликованного псевдокода SAGE; требует NumPy |
+| `diagnostics/measure_aligned_reuse.py` | Совпадающие префиксы CE1k на валидации. Полный пересчёт и повторное использование KV, проверка всех векторов, оценок для совпавших окон и списков рекомендаций |
+| `diagnostics/validation_baselines.py` | Контрольные ранжирования по популярности и последнему треку на тех же событиях валидации, что у CE1k. Выводит JSON для сравнения с сохранёнными метриками |
 | `diagnostics/check_kv_reuse.py` | CPU FP32 projected-KV prototype на frozen SASRec: fixed append, right-aligned append, eviction, one-layer control и полный rebuild;70 ожидаемых исходов без dataset events |
 | `diagnostics/audit_pilot_scale.py` | Проверка общей когорты и строго прошлых histories, естественные prefixes и сегменты качества 256/1k |
 | `diagnostics/audit_joint_repeats.py` | Локальные inference-абляции выбранных повторов joint-BCE моделей, tracing encoder и полный validation-контроль короткого контекста; без обучения |

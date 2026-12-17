@@ -1,0 +1,15 @@
+{
+  "pool": "data/processed/yambda50m-audio",
+  "catalog": "data/processed/yambda50m-1k-audio",
+  "previous_selection": "data/runs/final-user-holdout/selected-users.csv",
+  "cohort_seed": 20261217,
+  "min_train_events": 20,
+  "users": 1024,
+  "bootstrap_seed": 42,
+  "bootstrap_repeats": 10000,
+  "benchmark_seed": 44,
+  "benchmark_blocks": 8,
+  "requests_per_block": 128,
+  "output": "data/runs/independent-listeners",
+  "report": "reports/experiments/independent-listeners"
+}
