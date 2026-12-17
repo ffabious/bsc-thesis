@@ -8,6 +8,7 @@
 | `sync_marginalia.mjs` | Импорт черновиков и ссылок из Marginalia. Для глав с пометкой `% Maintained in LaTeX.` экспортирует отдельную копию в `build/marginalia/chapters/`. [Правила и команды](../thesis/README.md#marginalia) |
 | `plot_thesis_results.py` | Векторные графики для глав диплома из опубликованных JSON и CSV. Чтение событий и обучение не требуются |
 | `replay_hybrid_lags.py` | Парные потери при фиксированном весе двух ветвей и одинаковом множестве целей |
+| `diagnostics/fixed_mixture_schedules.py` | Контроль расписаний при едином весе смеси. При попадании в кэш сохраняется полный расчёт актуальных оценок короткой ветви |
 | `cached_candidates.py`, `evaluate_cached_candidates.py`, `transfer_cached_candidates.py` | Ограниченный отбор по сохранённой выдаче, короткому энкодеру и переходам. Пилот и перенос на тысячу слушателей |
 | `cache_ranker.py`, `history_candidates.py`, `train_cache_ranker.py`, `evaluate_cache_ranker.py` | Небольшие сети для сортировки списка, кандидаты из окна и оценки H10–H12 |
 | `cache_informed_controller.py`, `train_cache_informed_controller.py`, `cache_workload.py`, `evaluate_cache_informed.py`, `compare_refresh_budgets.py` | Входы контроллера, обучение и выбор порогов на CT, два способа выбора простого правила, контрольные затраты CPU |
