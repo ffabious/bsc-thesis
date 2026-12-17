@@ -9,11 +9,28 @@
 
 The data source was the \path{flat/50m/multi_event.parquet} file at the Yambda revision cited in \cite{YambdaCard}. The preparation code preserved the original row number as the event identifier. It retained playback percentages greater than 100, since these pass the same positive-listen test as any percentage above 50. The catalog filter used the identifiers in the published audio table. The user and item mappings were built before constructing training examples.
 
-The development sample was ordered by the SHA-256 digest of the decimal seed 42, a colon and the decimal user identifier, encoded as UTF-8. The final cohort used the same ordering with seed 20261114 after excluding all development identifiers. The training-time filter was applied before sampling either cohort. The bootstrap seed was 42.
+The development sample was ordered by the SHA-256 digest of the decimal seed 42, a colon and the decimal user identifier, encoded as UTF-8. Cohorts A, B and C used the same ordering with seeds 20261114, 20261217 and 2026121701, respectively. Each draw excluded all development listeners and the earlier test cohorts. The training-time filter was applied before sampling. The bootstrap seed was 42.
 
-The accompanying \href{https://github.com/ffabious/bsc-thesis}{thesis repository} contains the preparation code, training configurations and aggregate results. The \href{https://github.com/ffabious/bsc-thesis/blob/b590e789872656c61476694ee779049ca29fd959/reports/experiments/final-user-holdout/protocol.json}{frozen evaluation protocol} at revision \texttt{b590e78} identifies the exact vocabulary, encoder checkpoint, controller, thresholds and excluded development samples. The \href{https://github.com/ffabious/bsc-thesis/tree/ddb4f39/reports/experiments/final-user-holdout}{evaluation records} at revision \texttt{ddb4f39} contain the resulting paired estimates and block timings. The separation of these revisions makes it possible to inspect the choices that preceded access to the final outcomes.
+The accompanying \href{https://github.com/ffabious/bsc-thesis}{thesis repository} contains preparation code, training configurations and aggregate results. For each test, a protocol in the version history identifies the vocabulary, models, thresholds, excluded listeners and primary comparisons. Table~\ref{tab:cohort-revisions} gives the revisions that recorded those choices and the first results. The identifiers in the last two columns link to the corresponding files.
 
-The environment used Python 3.14, DuckDB 2.0.0, NumPy 2.5.4 and PyTorch 2.15.0. A fresh training run need not reproduce a checkpoint byte for byte. The stored checksums identify the models used in the reported comparisons. The repository excludes raw listening histories, per-event ranks and model weights. The aggregate results suffice to reproduce the figures and inspect the estimates. Recomputing individual rankings requires the corresponding local inputs.
+\begin{table}[!htbp]
+\centering
+\caption[Evaluation Cohorts and Repository Revisions]{Listeners, Eligible Targets and Repository Revisions for the Three Tests}
+\label{tab:cohort-revisions}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrll@{}}
+\toprule
+Cohort & Selected & Active & With targets & Targets & Protocol & Results \\
+\midrule
+A & 256 & 249 & 236 & 40\,638 & \href{https://github.com/ffabious/bsc-thesis/blob/b590e789872656c61476694ee779049ca29fd959/reports/experiments/final-user-holdout/protocol.json}{\texttt{b590e78}} & \href{https://github.com/ffabious/bsc-thesis/tree/ddb4f39ffbd3852ee8d18f08fad133e7ea1ff16f/reports/experiments/final-user-holdout}{\texttt{ddb4f39}} \\
+B & 1\,024 & 1\,011 & 975 & 161\,963 & \href{https://github.com/ffabious/bsc-thesis/blob/f10ae7365db7d67a1442e2963dc843ecd933760f/reports/experiments/independent-listeners/protocol.json}{\texttt{f10ae73}} & \href{https://github.com/ffabious/bsc-thesis/blob/2a94d008f9cebd951683ee4fe01d24e3e914ea89/reports/experiments/independent-listeners/results.json}{\texttt{2a94d00}} \\
+C & 1\,024 & 1\,009 & 963 & 168\,070 & \href{https://github.com/ffabious/bsc-thesis/blob/97e16f6533b8c467392a9bac80cacdb7640a424d/reports/experiments/memory-transfer/protocol.json}{\texttt{97e16f6}} & \href{https://github.com/ffabious/bsc-thesis/blob/0173a664038b9a6805447afbfdd1d3c91884e1d5/reports/experiments/memory-transfer/results.json}{\texttt{0173a66}} \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+The environment used Python 3.14, DuckDB 2.0.0, NumPy 2.5.4 and PyTorch 2.15.0. The compact memory implementation used C++17 and Apple Clang 17. A fresh training run need not reproduce a checkpoint byte for byte. The stored checksums identify the models used in the comparisons. The repository includes the small ranking and decision networks but excludes raw histories, per-event ranks and encoder weights. The aggregate results suffice to reproduce the figures. Recomputing individual rankings requires the corresponding local inputs.
 
 \section{Schedule Grid and Controller Thresholds}
 \label{sec:replication-grid}
@@ -26,11 +43,15 @@ The time thresholds in minutes were
 \[
   T\in\{5,30,60,120,180,360,720,1440\}.
 \]
-An extension on the development data added thresholds of three and four listens, time thresholds of three and four minutes, and the two rules $\mathrm{OR}(3,5\,\mathrm{min})$ and $\mathrm{OR}(4,5\,\mathrm{min})$. These six additions yielded the 106 simple policies used in the final evaluation. All scheduled checks took place on request. The counter reset to the current strict-past history size at each refresh.
+An extension on the development data added thresholds of three and four listens, time thresholds of three and four minutes, and the two rules $\mathrm{OR}(3,5\,\mathrm{min})$ and $\mathrm{OR}(4,5\,\mathrm{min})$. These six additions yielded the 106 simple policies used in cohort~A. All scheduled checks took place on request. The counter reset to the current strict-past history size at each refresh.
 
 Candidate controller thresholds came from the weighted empirical distribution of training predictions at probabilities $0$, $0.10$, $0.25$, $0.50$, $0.75$, $0.90$, $0.95$, $0.99$ and $1$. Duplicate thresholds were removed. The two retained controller settings used thresholds of approximately 0.01852965 and 0.00671705. The saved protocol contains their full precision.
 
-For the secondary expected mixtures, the lower setting assigned a user to the four-event rule with probability 0.045604 and otherwise to the ten-event rule. The higher setting assigned the three-minute rule with probability 0.815860 and otherwise the two-event rule. These probabilities were computed on the CT tuning period and remained unchanged on the final cohort. The expected metric is a weighted average over the two policies' contributions for each target.
+For the secondary expected mixtures, the lower setting assigned a user to the four-event rule with probability 0.045604 and otherwise to the ten-event rule. The higher setting assigned the three-minute rule with probability 0.815860 and otherwise the two-event rule. These probabilities were computed on the CT tuning period and remained unchanged on cohort~A. The expected metric is a weighted average over the two policies' contributions for each target.
+
+The later controller grid added probabilities 0.40, 0.60, 0.70, 0.80 and 0.85. For cohort~B, the extended controller used thresholds of approximately 0.00451812 for \ceMain{} and 0.04501848 for the history ranker. The former mixture assigned $\mathrm{OR}(25,5\,\mathrm{min})$ with probability 0.328687 and otherwise the three-event rule. The latter assigned $\mathrm{OR}(60,5\,\mathrm{min})$ with probability 0.991884 and otherwise the ten-event rule. Cohort~C used the same threshold for the history ranker.
+
+For the matched three-request blocks, the full and masked networks used seed 42. The additional paired runs used 7, 17, 73 and 137. Each run selected a separate threshold on CT. The cyclic shift analysis included each possible starting interval exactly once per listener, even when two shifts gave the same sequence of ages.
 
 \section{From Aggregate Results to Figures}
 \label{sec:replication-figures}
@@ -43,4 +64,6 @@ Fig.~\ref{fig:frontier} uses the paired measurement records in \path{reports/exp
 
 The results in Table~\ref{tab:prefix-counts} use \path{reports/experiments/aligned-kv/results.json}. The first timing pass is recorded in \path{initial.json} in the same directory. The diagnostic uses only validation windows and refresh flags. It requires no target labels. The frozen model's source and array checksums distinguish it from the student used in the synthetic tests.
 
-Running \path{scripts/plot_thesis_results.py} in the replay environment regenerates both data plots without opening event data. The example in Fig.~\ref{fig:history-cutoff} is drawn directly in LaTeX. The \path{scripts/build-thesis.sh} script compiles the document from the included figures using pdfLaTeX, Biber and latexmk.
+Fig.~\ref{fig:controller-effects} uses the policy comparisons in \path{reports/experiments/independent-listeners/results.json}. The history ranker is called H11 in the experiment records. H9 denotes the restricted two-encoder mixture, H10 the reranking network applied to the expanded encoder list, and H12 the history ranker with remaining places filled from that list. Fig.~\ref{fig:memory-shift} uses the third primary pair in \path{reports/experiments/memory-transfer/results.json}. The extra memory is applied to a copy of the ranked output after the refresh decision.
+
+Running \path{scripts/plot_thesis_results.py} in the replay environment regenerates all four data plots without opening event data. The examples in Figs.~\ref{fig:history-cutoff} and~\ref{fig:memory-example} are drawn directly in LaTeX. The \path{scripts/build-thesis.sh} script compiles the document from the included figures using pdfLaTeX, Biber and latexmk.

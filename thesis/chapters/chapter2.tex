@@ -41,12 +41,14 @@ Re-ranking operates on an already scored candidate set to produce a revised orde
 
 A preprint on Jev-Rec \cite{P069_JevRec} illustrates why the evaluation stage matters. It uses descriptions of recent activity and candidate items to estimate choice probabilities. The evaluation includes the target in each controlled candidate set, so its results describe how a reranker orders an available target. They leave the probability of retrieving that target unmeasured.
 
-In this study every refresh policy sees the same candidate set. This design makes a target's rank comparable across policies and also places a clear limit on the interpretation of measured costs. A service that retrieves a small set before scoring will spend a different fraction of its time on the encoder.
+In the full-catalog experiments every policy scores the same tracks at a refresh. The experiments with candidate retrieval keep the catalog and evaluation targets fixed but allow different histories to retrieve different subsets. An eligible target that is never retrieved contributes zero. This distinction matters because a ranker can perform well on the tracks it sees while the retrieval step misses many relevant ones.
 
 \section{Early Sequential Recommenders}
 \label{sec:historical-approaches-and-early-sequential-recommenders}
 
 Early recommendation methods combined general user preferences with short-range sequential transitions. Factorizing Personalized Markov Chains (FPMC) \cite{P001_FPMC} merges matrix factorization with personalized first-order Markov chains, capturing both long-term preferences and item-to-item transitions in next-basket recommendation.
+
+Repetition gives a recommender a second way to use the past. A previously observed track can itself be a candidate, as well as a signal about which track might follow it. RepeatNet \cite{Ren2019RepeatNet} learns when to select an item from the session history and when to explore other items. In music, PISA \cite{Tran2024PISA} uses attention inspired by models of human memory to represent listening sessions and account for repeated consumption. These approaches motivate reporting results separately for repeated and other tracks. The definition of a repeat also matters. A track missing from a short window can be familiar to the listener.
 
 Recurrent neural models process interactions in chronological order and update a hidden state after each event. GRU4Rec \cite{P002_GRU4Rec} introduced gated recurrent units for session-based recommendation, while subsequent work improved its ranking loss functions \cite{P003_GRU4RecTopkGains} and introduced hierarchical recurrent states to carry user memory across sessions \cite{P004_HRNN}. Convolutional sequence encoders instead apply local filters over recent interactions (Caser \cite{P006_Caser}) or dilated convolutions over longer windows (NextItNet \cite{P007_NextItNet}).
 
@@ -149,7 +151,7 @@ Yambda-5B \cite{P058_Yambda5B} provides timestamped music interactions with impl
 
 The candidate evaluation protocol also strongly influences measured accuracy. Metrics computed over small sampled candidate sets can disagree with full-catalog rankings, so policy comparisons require a consistent candidate evaluation procedure \cite{P060_OnSampledMetrics}. Empirical audits further show that simple baselines can be competitive with neural session models \cite{P061_SessionEvaluationComparison}, that implementation and training details strongly affect replicability \cite{P062_BERT4RecReplicability}, and that weakly tuned baselines can produce misleading progress claims \cite{P063_AreWeMakingProgress}.
 
-For a music service, excluding previously consumed items removes legitimate repeat plays from the task. This study retains them and evaluates each policy over the complete training catalog of the corresponding model. It reports separately how often an eligible play lies outside the final model's vocabulary. The evaluation counts a recommendation as a hit only when the observed track reaches the specified cutoff among all candidates.
+For a music service, excluding previously consumed items removes legitimate repeat plays from the task. This study retains them and reports the share of positive plays covered by the scoring vocabulary. Every eligible target enters the denominator, even when it is absent from the returned list. The system never receives the target as an extra candidate.
 
 Comparing raw accuracy across age groups can confound the cost of a stale representation with differences in listening habits. The paired design in Section~\ref{sec:staleness-design} measures both predictions on the same event. User-level resampling preserves the dependence between repeated observations from each listener.
 
@@ -158,6 +160,6 @@ A similar distinction applies to resource measurements. A reduction in encoder c
 \section{Synthesis and Research Gap}
 \label{sec:synthesis-and-research-gap}
 
-The literature supplies precedents for delayed user embeddings \cite{P031_PinnerFormer,P035_LongHistoryUserTransformers}, prediction of refresh benefits \cite{Li2018Refresh} and per-user result caches \cite{Chen2024CARL}. The open question is how these ideas interact for next-track prediction when the same model scores the full catalog, repeated tracks remain eligible and the cost of each decision is included. Table~\ref{tab:maintenance-approaches} identifies the main differences in the objects being maintained.
+The literature supplies precedents for delayed user embeddings \cite{P031_PinnerFormer,P035_LongHistoryUserTransformers}, prediction of refresh benefits \cite{Li2018Refresh} and per-user result caches \cite{Chen2024CARL}. Table~\ref{tab:maintenance-approaches} identifies the main differences in the objects being maintained. For next-track prediction, a stored ranking can serve two purposes. It can supply the answer on a cache hit, and its agreement with recent plays can inform the next refresh decision. Whether using it in both roles improves ranking enough to justify the extra work remains an empirical question.
 
 Three comparisons follow from this gap. The first separates an improvement in fresh accuracy from a reduction in sensitivity to missing observations. The second compares simple and learned refresh decisions while charging for the work required on a hit as well as on a refresh. The third checks whether a proposed incremental update preserves the output of the current-window encoder. Together these comparisons distinguish the value of more recent information from the cost of computing and serving it.

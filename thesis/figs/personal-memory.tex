@@ -1,0 +1,37 @@
+% !TEX root = ../thesis.tex
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  every node/.style={font=\small},
+  item/.style={inner sep=0pt,minimum width=1.03cm,minimum height=.76cm,draw=black!45,fill=black!3},
+  source/.style={item,draw=blue!60!black,fill=blue!7,text=blue!60!black},
+  added/.style={item,draw=teal!85!black,fill=teal!8,text=teal!65!black,font=\bfseries\small},
+  label/.style={align=right,anchor=east,font=\small},
+  path/.style={-{Stealth[length=2.2mm]},line width=.75pt,black!65}
+]
+  \node[label] at (3.15,0) {Earlier plays};
+  \node[source] at (3.95,0) {$A$};
+  \draw[path] (4.49,0)--(5.18,0);
+  \node[added] at (5.74,0) {$B$};
+  \node at (8.18,0) {50 further plays};
+  \node[source] at (10.62,0) {$A$};
+  \draw[path] (11.15,0)--(11.84,0);
+  \node[item,densely dashed,fill=white] at (12.4,0) {?};
+  \node[anchor=west,font=\footnotesize] at (13.05,0) {Next play};
+  \draw[black!30] (0,-.8)--(15.35,-.8);
+  \node[label] at (3.15,-1.85) {Base list};
+  \node[label] at (3.15,-3.15) {Returned list};
+  \foreach \x/\r/\before/\after/\aStyle/\bStyle in {3.95/1/X/X/item/item,5.39/2/A/B/source/added,6.83/3/C/A/item/source,8.27/4/D/C/item/item,9.71/5/E/D/item/item}{
+    \node[font=\footnotesize,text=black!65] at (\x,-1.18) {\r};
+    \node[\aStyle] at (\x,-1.85) {$\before$};
+    \node[\bStyle] at (\x,-3.15) {$\after$};
+  }
+  \foreach \x/\r/\before/\after in {13.05/99/R/P,14.49/100/S/Q}{
+    \node[font=\footnotesize,text=black!65] at (\x,-1.18) {\r};
+    \node[item] at (\x,-1.85) {$\before$};
+    \node[added] at (\x,-3.15) {$\after$};
+  }
+  \foreach \y in {-1.85,-3.15} \node at (11.38,\y) {$\cdots$};
+  \draw[path] (5.85,-2.27)--(6.39,-2.73);
+  \draw[path] (7.29,-2.27)--(7.83,-2.73);
+  \draw[path] (8.73,-2.27)--(9.27,-2.73);
+\end{tikzpicture}
