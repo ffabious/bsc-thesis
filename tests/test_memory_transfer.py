@@ -2,16 +2,46 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import duckdb
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from evaluate_memory_transfer import labels, metrics, rank_paths
+import memory_transfer
 from memory_transfer import comparisons
+from run_sasrec import write
+from blend_sasrec import checksum
 
 
 class MemoryTransferTest(unittest.TestCase):
+    def test_extract_committed_users_before_reading_any_metrics(self):
+        with tempfile.TemporaryDirectory() as work, duckdb.connect() as db:
+            root = Path(work)
+            local, source = root/"local", root/"report"
+            local.mkdir()
+            (local/"selected-users.csv").write_text("uid,user_idx,train_events\n16,0,50\n")
+            (root/"pool/events").mkdir(parents=True)
+            (root/"catalog").mkdir()
+            event = root/"pool/events/test.parquet"
+            db.execute("COPY (SELECT 2 AS item_id, 3 AS item_idx) TO ? (FORMAT PARQUET)",
+                       [str(root/"catalog/items.parquet")])
+            db.execute("""COPY (SELECT uid, 2 AS item_id, 8 AS event_id, 7 AS timestamp, 12 AS history_size,
+                            1 AS is_organic, 99 AS played_ratio_pct FROM (VALUES (16), (18)) AS t(uid))
+                            TO ? (FORMAT PARQUET)""", [str(event)])
+            plan = {"pool": "pool", "catalog": "catalog", "cohort": {"selected": 1},
+                    "periods": [{"split": "test"}], "candidates": 1}
+            write(source/"protocol.json", plan)
+            write(root/"pool/manifest.json", {"periods": plan["periods"],
+                  "files": [{"path": "events/test.parquet", "sha256": checksum(event)}]})
+            with patch.object(memory_transfer, "verify", return_value=(plan, "sample")), \
+                    patch.object(memory_transfer, "LOCAL", local), patch.object(memory_transfer, "SOURCE", source):
+                memory_transfer.extract(root)
+                self.assertEqual(memory_transfer.read(source/"coverage.json")["coverage"]["test"]["targets"], 1)
+                with self.assertRaises(FileExistsError):
+                    memory_transfer.extract(root)
+
     def test_primary_contrasts_and_listener_resampling_preserve_all_groups(self):
         primary, secondary = comparisons("adaptive")
         self.assertEqual(len(primary), 3)

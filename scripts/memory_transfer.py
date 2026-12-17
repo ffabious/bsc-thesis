@@ -106,7 +106,7 @@ def extract(inputs):
     with duckdb.connect(config={"threads": 4, "memory_limit": "2GB"}) as db:
         db.read_csv(str(LOCAL / "selected-users.csv")).create_view("selected")
         db.read_parquet(str(inputs / plan["catalog"] / "items.parquet")).create_view("vocabulary")
-        unique = db.sql("SELECT count(DISTINCT uid), count(DISTINCT user_idx) FROM selected").fetchone()
+        unique = db.execute("SELECT count(DISTINCT uid), count(DISTINCT user_idx) FROM selected").fetchone()
         if unique != (plan["cohort"]["selected"],)*2:
             raise ValueError("Expected distinct user IDs")
         for period in plan["periods"]:
