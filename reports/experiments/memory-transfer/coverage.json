@@ -1,0 +1,82 @@
+{
+  "freeze_commit": "97e16f6533b8c467392a9bac80cacdb7640a424d",
+  "protocol_sha256": "c30a72bb6f1e1ff0c0eeb8b155b9f2ccdf33674ab4c2bd23c7b75489f478bb60",
+  "files": {
+    "events/train.parquet": "bd09740021f321690b1baacae4ca10342f387d814876d5a282f5bc0a2d84c23d",
+    "events/model_valid.parquet": "8de44091ce94021867ebd7a935c53f83e34e9b50045a8150ebf583a181464c72",
+    "events/controller_train.parquet": "dd0577fdb9acf648ef76c6cf2b6562e8fcf321125434ed9cfb4a4c66e8a61168",
+    "events/policy_valid.parquet": "56c5b02fdec03b998211d6816e64692195f467900abd0282ae2bd7181958eb9b",
+    "events/test.parquet": "d066ff12f6edb4f2d4e3921601c5c456d2171e318f897381760cd6c95a9710ea"
+  },
+  "periods": [
+    {
+      "split": "train",
+      "start": 0,
+      "end": 22371205
+    },
+    {
+      "split": "model_valid",
+      "start": 22371205,
+      "end": 22976005
+    },
+    {
+      "split": "controller_train",
+      "start": 22976005,
+      "end": 24185605
+    },
+    {
+      "split": "policy_valid",
+      "start": 24185605,
+      "end": 24790405
+    },
+    {
+      "split": "test",
+      "start": 24790405,
+      "end": 26000005
+    }
+  ],
+  "coverage": {
+    "train": {
+      "listens": 4444481,
+      "users": 1024,
+      "unknown_items": 370521,
+      "positives_with_past": 2816782,
+      "targets": 2597385,
+      "positive_users": 1015
+    },
+    "model_valid": {
+      "listens": 154806,
+      "users": 830,
+      "unknown_items": 13416,
+      "positives_with_past": 98127,
+      "targets": 90061,
+      "positive_users": 799
+    },
+    "controller_train": {
+      "listens": 289683,
+      "users": 889,
+      "unknown_items": 23980,
+      "positives_with_past": 184831,
+      "targets": 170125,
+      "positive_users": 868
+    },
+    "policy_valid": {
+      "listens": 145563,
+      "users": 825,
+      "unknown_items": 12596,
+      "positives_with_past": 91562,
+      "targets": 83611,
+      "positive_users": 803
+    },
+    "test": {
+      "listens": 283277,
+      "users": 1009,
+      "unknown_items": 25177,
+      "positives_with_past": 184348,
+      "targets": 168070,
+      "positive_users": 963
+    }
+  },
+  "selected_users": 1024,
+  "candidate_items": 244194
+}
