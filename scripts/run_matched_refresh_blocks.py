@@ -21,7 +21,7 @@ from replay_sasrec import quality
 from run_sasrec import ROOT, memory, write
 
 
-def fit_variants(system, stream, lists, previous, lookup, folder, data, raw):
+def fit_variants(system, stream, lists, previous, lookup, folder, data, raw, seed=42, groups=GROUPS):
     start, fit_end, tune_start, _ = boundaries(system)
     features = CacheFeatures(stream, *activity_prefix(raw, data, start), lookup, lists)
     times = stream["timestamp"]
@@ -31,14 +31,14 @@ def fit_variants(system, stream, lists, previous, lookup, folder, data, raw):
         values = training_examples(stream, previous[0], previous[1], mask)
         x = features.matrix(values["requests"], values["previous"])
         destination.extend((x, values["gain"], values["weights"]))
-    config = dict(CONFIG, feature_names=FEATURES + EXTRA)
+    config = dict(CONFIG, model_seed=seed, feature_names=FEATURES + EXTRA)
     cases = {}
-    for group in GROUPS:
+    for group in groups:
         active = keep_columns(group)
-        if group == "all":
+        if group == "all" and seed == CONFIG["model_seed"]:
             meta = read(RESULTS / system / "training.json")["controllers"]["informed"]
-            model = read(RESULTS / system / "informed.json")
-            if checksum(RESULTS / system / "informed.json") != meta["model_sha256"]:
+            path = RESULTS / system / "informed.json"
+            if checksum(path) != meta["model_sha256"]:
                 raise ValueError("Full controller changed")
             thresholds = meta["thresholds"]
             train = {"reused_sha256": meta["model_sha256"], "best_validation_mse": meta["validation_mse"]}
@@ -47,10 +47,10 @@ def fit_variants(system, stream, lists, previous, lookup, folder, data, raw):
             model, train = fit_mlp(x, fit[1], fit[2], vx, early[1], early[2], config)
             thresholds = threshold_candidates(model, x, fit[2])
             del x, vx
-            write(folder / f"{group}.json", model)
+            path = folder / f"{group}.json"
+            write(path, model)
         cases[group] = {"thresholds": thresholds, "columns": int(active.sum()),
-                        "model_sha256": checksum((RESULTS / system / "informed.json") if group == "all"
-                                                 else (folder / f"{group}.json")),
+                        "model_sha256": checksum(path),
                         "training": train}
         print(system, group, train["best_validation_mse"], flush=True)
     return cases
@@ -78,9 +78,9 @@ def scores(system, stream, lists, features, variants, folder, fixed=None):
         rows[slot] = dict(row, quantile=j+1)
         ranked[slot] = rank
     winners["fixed"] = min(SLOTS, key=lambda k: score_key(rows[k])) if fixed is None else fixed["fixed"]
-    for group in GROUPS:
-        spec = variants[group]
-        path = (RESULTS / system / "informed.json") if group == "all" else (folder / f"{group}.json")
+    for group, spec in variants.items():
+        path = (RESULTS / system / "informed.json" if "reused_sha256" in spec["training"]
+                else folder / f"{group}.json")
         if checksum(path) != spec["model_sha256"]:
             raise ValueError("Selected weights changed")
         score = cached_score(features, group, read(path))
@@ -104,9 +104,9 @@ def scores(system, stream, lists, features, variants, folder, fixed=None):
     return summary, ranked, selected
 
 
-def ct(system, raw, data, lookup, folder):
+def ct(system, raw, data, lookup, folder, seed=42, groups=GROUPS):
     start, _, cutoff, end = boundaries(system)
-    stream, _, _ = substream(raw, start, end)
+    stream, _, targets = substream(raw, start, end)
     original = read(RESULTS / system / "training.json")
     root = TEMP / system
     if checksum(root / "ct.npz") != original["workload_sha256"] or checksum(root / "lists.npy") != original["lists_sha256"]:
@@ -115,19 +115,18 @@ def ct(system, raw, data, lookup, folder):
     with np.load(root / "ct.npz") as saved:
         refs = saved["simple_refs"]
     if system == "ce1k":
-        target_ids = raw["timestamp"][raw["target_request"]] < end
-        ranks = raw["grid_ranks"][:, target_ids]
+        ranks = raw["grid_ranks"][:, targets]
     else:
         from list_cache import list_ranks
         ranks = list_ranks(lists, refs[:, stream["target_request"]], stream["targets"])
-    variants = fit_variants(system, stream, lists, (ranks, refs), lookup, folder, data, raw)
+    variants = fit_variants(system, stream, lists, (ranks, refs), lookup, folder, data, raw, seed, groups)
     del ranks, refs
     tuning, subset, _ = substream(stream, cutoff, end)
     prefix = activity_prefix(raw, data, cutoff)
     features = CacheFeatures(tuning, *prefix, lookup, lists[subset])
     result, _, _ = scores(system, tuning, lists[subset], features, variants, folder)
     result["variants"] = variants
-    result.update(source_ct_sha256=original["workload_sha256"], architecture="18-32-32-1", seed=42)
+    result.update(source_ct_sha256=original["workload_sha256"], architecture="18-32-32-1", seed=seed)
     write(folder / "selection.json", result)
 
 
