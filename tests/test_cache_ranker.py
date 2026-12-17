@@ -6,7 +6,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from cache_ranker import (FEATURES, Lookup, candidate_features, evaluate_ranker, fit_arrays, predictor,
-                          rank_subsets, request_inputs)
+                          rank_subsets, request_inputs, select_cost_control)
 from cached_candidates import OUTSIDE, candidates
 
 
@@ -26,6 +26,16 @@ class CacheRankerTest(unittest.TestCase):
                            target_request=np.array([0, 0, 1, 2]), targets=np.array([3, 104, 107, 104]))
         self.model = {"features": FEATURES, "weights": [np.eye(len(FEATURES)).tolist(),
                       np.zeros(len(FEATURES)).tolist(), [np.ones(len(FEATURES)).tolist()], [0.]]}
+
+    def test_comparator_obeys_budget_and_breaks_ties_deterministically(self):
+        def row(name, ndcg, recall, time):
+            return dict(name=name, metrics={"ndcg@10": ndcg, "recall@100": recall},
+                        cost={"estimated_ms_per_request": time})
+        rows = [row("faster", .5, .2, .5), row("b", .5, .3, .7), row("a", .5, .3, .7),
+                row("slow", .9, .8, 1.1), row("inferior", .1, .9, .5)]
+        self.assertEqual(select_cost_control(rows, .7), "a")
+        self.assertEqual(select_cost_control(rows, .5), "faster")
+        self.assertIsNone(select_cost_control(rows, .4))
 
     def test_feature_groups_cover_base_repeat_and_successors_once(self):
         ids, features, rank, transition = candidate_features(self.lookup, self.base, self.w,

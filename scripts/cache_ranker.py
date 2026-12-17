@@ -9,6 +9,7 @@ import torch
 
 from blend_sasrec import checksum
 from cached_candidates import candidates, ranks_from_list, top_list, train_successors
+from history_candidates import fill_from_cache
 from replay_sasrec_policies import schedule
 from run_sasrec import ROOT
 
@@ -140,7 +141,11 @@ def candidate_features(lookup, base, windows, elapsed, missed):
 
 def request_inputs(stream, rows):
     anchors = stream["refs"][rows]
-    return (stream["lists"][anchors].astype(np.int32) + 2, stream["queries"][rows],
+    base = stream["lists"][anchors].astype(np.int32) + 2
+    if stream.get("keep_history"):
+        zeros = np.zeros(len(rows), dtype=np.int64)
+        return fill_from_cache(base, stream["queries"][rows]), stream["queries"][rows], zeros, zeros
+    return (base, stream["queries"][rows],
             stream["timestamp"][rows].astype(np.int64) - stream["timestamp"][anchors].astype(np.int64),
             stream["history"][rows].astype(np.int64) - stream["history"][anchors].astype(np.int64))
 
@@ -189,22 +194,47 @@ def rank_subsets(ids, features, rank, transition, predict):
     }
 
 
-def evaluate_ranker(stream, lookup, model, selected_requests):
+def score_requests(stream, lookup, model, selected_requests, detailed):
     predict = predictor(model)
-    req = stream["target_request"]
-    take = selected_requests[req]
-    # Score each request that has an eligible target once. All requests, including
-    # those with no target, already affected the replay state and enter the timing.
-    requests, inverse = np.unique(req[take], return_inverse=True)
-    results = {k: np.empty((len(requests), 100), dtype=np.int32) for k in METHODS}
-    for begin in range(0, len(requests), 512):
+    take = selected_requests[stream["target_request"]]
+    req, inverse = np.unique(stream["target_request"][take], return_inverse=True)
+    targets = stream["targets"][take]
+    choices = METHODS if detailed else ("learned",)
+    lists = {k: np.empty((len(req), 100), dtype=np.int32) for k in choices}
+    access = np.empty((len(req), 118), dtype=np.int32)
+    for begin in range(0, len(req), 512):
         sl = slice(begin, begin + 512)
-        inputs = request_inputs(stream, requests[sl])
-        for method, lists in rank_subsets(*candidate_features(lookup, *inputs), predict).items():
-            results[method][sl] = lists
-    ranks = {k: ranks_from_list(v, inverse, stream["targets"][take]) for k, v in results.items()}
-    if not np.array_equal(ranks["cached"] <= 100, ranks["order_only"] <= 100):
-        raise ValueError("Pure subset order changed target membership")
-    if "cached_ranks" in stream and not np.array_equal(ranks["cached"], stream["cached_ranks"][take]):
-        raise ValueError("Cached ranks do not reproduce the fixed CE1k reference")
-    return ranks, take
+        ins = request_inputs(stream, req[sl])
+        ids, features, pos, tr = candidate_features(lookup, *ins)
+        access[sl] = ids
+        if detailed:
+            for name, result in rank_subsets(ids, features, pos, tr, predict).items():
+                lists[name][sl] = result
+        else:
+            lists["learned"][sl] = top_list(ids, predict(features))
+    ranks = {k: ranks_from_list(rows, inverse, targets) for k, rows in lists.items()}
+    reachable = np.any(access[inverse] == targets[:, None], axis=1)
+    if np.any((ranks["learned"] <= 100) & ~reachable):
+        raise ValueError("An unavailable target appeared in the recommendation list")
+    if detailed:
+        if not np.array_equal(ranks["cached"] <= 100, ranks["order_only"] <= 100):
+            raise ValueError("Candidate order changed recall")
+        if "cached_ranks" in stream and not np.array_equal(ranks["cached"], stream["cached_ranks"][take]):
+            raise ValueError("Reference list ranks changed")
+    elif "cached_ranks" in stream:
+        ranks["cached"] = stream["cached_ranks"][take]
+    return ranks, reachable
+
+
+def evaluate_ranker(stream, lookup, model, selected_requests):
+    ranks, _ = score_requests(stream, lookup, model, selected_requests, detailed=True)
+    return ranks, selected_requests[stream["target_request"]]
+
+
+def select_cost_control(rows, cap):
+    """Fixed CT-only comparator. Costs are measured means for the same serving workload."""
+    feasible = [r for r in rows if r["cost"]["estimated_ms_per_request"] <= cap]
+    if not feasible:
+        return None
+    return min(feasible, key=lambda r: (-r["metrics"]["ndcg@10"], -r["metrics"]["recall@100"],
+                                         r["cost"]["estimated_ms_per_request"], r["name"]))["name"]

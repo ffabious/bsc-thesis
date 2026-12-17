@@ -13,6 +13,7 @@ from torch import nn
 from blend_sasrec import checksum
 from cache_ranker import (FEATURES, FIT_END, TUNE_START, PV_START, Lookup, evaluate_ranker, fit_arrays,
                           load_development, predictor)
+from history_candidates import history_stream
 from replay_sasrec import quality
 from run_sasrec import ROOT, memory, write
 
@@ -61,14 +62,19 @@ def fit(train, validation):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--inputs", type=Path, default=ROOT)
-    parser.add_argument("--output", type=Path, default=ROOT / "reports/experiments/cache-ranker")
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--history-only", action="store_true", help="Replace the encoder with history and train transitions")
     args = parser.parse_args()
+    if args.output is None:
+        args.output = ROOT / "reports/experiments" / ("history-ranker" if args.history_only else "cache-ranker")
     if args.output.exists():
         parser.error("Choose a new report directory")
     torch.set_num_threads(2)
     started = time.monotonic()
     stream, _, data, proof = load_development(args.inputs)
     lookup = Lookup.from_train(data)
+    if args.history_only:
+        stream = history_stream(stream, lookup)
     times = stream["timestamp"]
     train = fit_arrays(stream, lookup, np.flatnonzero(times[stream["target_request"]] < FIT_END))
     early = fit_arrays(stream, lookup, np.flatnonzero((times[stream["target_request"]] >= FIT_END)
@@ -79,6 +85,9 @@ def main():
             "training_sha256": proof["used_data_files_sha256"]["events/train.parquet"],
             "replay_sha256": proof["replay_sha256"], "lists_sha256": proof["top100_cache_sha256"],
             "lookup_bytes": lookup.nbytes, "setup_seconds": time.monotonic() - started}
+    if args.history_only:
+        info.pop("lists_sha256")
+        info["retrieval"] = "Recent unique tracks, train successor votes with a ten-event half-life, then train popularity"
     print(info, flush=True)
     fit_started = time.monotonic()
     model, curve = fit(train, early)
