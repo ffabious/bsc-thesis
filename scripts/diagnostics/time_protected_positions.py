@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from blend_sasrec import checksum
 from cache_informed_controller import HistoryRanker, activity_prefix, substream
 from cache_ranker import Lookup, REPORT, load_development, read
@@ -84,14 +84,16 @@ def measure(name, inputs, references):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--inputs", type=Path, default=ROOT)
+    parser.add_argument("--quality", type=Path, default=REPORT / "protected-positions/results.json")
+    parser.add_argument("--ranks", type=Path, default=ROOT / "data/runs/protected-positions/ranks.npz")
     parser.add_argument("--output", type=Path, default=ROOT / "data/runs/protected-positions/timing.npz")
     parser.add_argument("--report", type=Path, default=REPORT / "protected-positions/timing.json")
     args = parser.parse_args()
     if args.report.exists() or args.output.exists():
         parser.error("Choose unused outputs")
-    source = REPORT / "protected-positions/results.json"
+    source = args.quality
     h16 = ROOT / "data/runs/continuous-service/history.npz"
-    h22 = ROOT / "data/runs/protected-positions/ranks.npz"
+    h22 = args.ranks
     quality = read(source)
     if not quality["timing_gate"] or checksum(h22) != quality["ranks_sha256"]:
         raise ValueError("The quality check did not pass or the replay changed")
