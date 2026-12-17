@@ -1,0 +1,164 @@
+{
+  "cohort_c": {
+    "reference": "always",
+    "candidate": "informed/q060+memory512",
+    "source_sha256": "5efeb5dbd9aa1389c3ee5e673e1e3bcac6519688c3a02d80972f0e481bfbb959",
+    "reference_ms": 0.18382682904584538,
+    "candidate_ms": 0.09419947980123229,
+    "mean_saving": 0.4875640281118081,
+    "p95_change": 0.19391254275744707,
+    "actions": {
+      "hit": {
+        "requests": 162858,
+        "reference_ms": 0.18397022292426532,
+        "candidate_ms": 0.037218516357808644,
+        "contribution_ms": 0.10399488907647858
+      },
+      "refresh": {
+        "requests": 66958,
+        "reference_ms": 0.18347806056035126,
+        "candidate_ms": 0.23279092136861915,
+        "contribution_ms": -0.014367539831865494
+      }
+    },
+    "block_size": 256,
+    "blocks": 898,
+    "faster_blocks": 897,
+    "slower_blocks": 1,
+    "ties": 0,
+    "quarters": [
+      {
+        "blocks": 225,
+        "requests": 57600,
+        "mean_saving": 0.48806850085331244,
+        "p95_change": 0.18139404734358267
+      },
+      {
+        "blocks": 225,
+        "requests": 57600,
+        "mean_saving": 0.5017089186334269,
+        "p95_change": 0.20881709293195905
+      },
+      {
+        "blocks": 224,
+        "requests": 57344,
+        "mean_saving": 0.4860376312091538,
+        "p95_change": 0.20689285124649115
+      },
+      {
+        "blocks": 224,
+        "requests": 57272,
+        "mean_saving": 0.47789572043465167,
+        "p95_change": 0.2339680247550282
+      }
+    ]
+  },
+  "cohort_c_equal_memory": {
+    "reference": "always+memory512",
+    "candidate": "informed/q060+memory512",
+    "source_sha256": "5efeb5dbd9aa1389c3ee5e673e1e3bcac6519688c3a02d80972f0e481bfbb959",
+    "reference_ms": 0.2106923368172799,
+    "candidate_ms": 0.09419947980123229,
+    "mean_saving": 0.5529050499690193,
+    "p95_change": 0.016615927286565357,
+    "actions": {
+      "hit": {
+        "requests": 162858,
+        "reference_ms": 0.21064783056404968,
+        "candidate_ms": 0.037218516357808644,
+        "contribution_ms": 0.12289984706460821
+      },
+      "refresh": {
+        "requests": 66958,
+        "reference_ms": 0.21080058675587682,
+        "candidate_ms": 0.23279092136861915,
+        "contribution_ms": -0.006406990048560587
+      }
+    },
+    "block_size": 256,
+    "blocks": 898,
+    "faster_blocks": 897,
+    "slower_blocks": 1,
+    "ties": 0,
+    "quarters": [
+      {
+        "blocks": 225,
+        "requests": 57600,
+        "mean_saving": 0.5536290377236273,
+        "p95_change": 0.0268953001047747
+      },
+      {
+        "blocks": 225,
+        "requests": 57600,
+        "mean_saving": 0.5596748760122356,
+        "p95_change": 0.05487120428007053
+      },
+      {
+        "blocks": 224,
+        "requests": 57344,
+        "mean_saving": 0.5499287102923036,
+        "p95_change": 0.03013370362699508
+      },
+      {
+        "blocks": 224,
+        "requests": 57272,
+        "mean_saving": 0.5498903564894762,
+        "p95_change": 0.03623386747509727
+      }
+    ]
+  },
+  "two_branch_pilot": {
+    "reference": "always",
+    "candidate": "all",
+    "source_sha256": "c73df8825cf6e5c75734a8f41338b6ea5a3bf6b9348841353c6b2ef2a870476e",
+    "reference_ms": 4.932304339941165,
+    "candidate_ms": 4.576796941866685,
+    "mean_saving": 0.07207734429435486,
+    "p95_change": -0.04831570062738544,
+    "actions": {
+      "hit": {
+        "requests": 19824,
+        "reference_ms": 4.935484516848265,
+        "candidate_ms": 4.372840803319209,
+        "contribution_ms": 0.37286384224777697
+      },
+      "refresh": {
+        "requests": 10090,
+        "reference_ms": 4.926056190584737,
+        "candidate_ms": 4.977513145094153,
+        "contribution_ms": -0.017356444173296782
+      }
+    },
+    "block_size": 256,
+    "blocks": 117,
+    "faster_blocks": 110,
+    "slower_blocks": 7,
+    "ties": 0,
+    "quarters": [
+      {
+        "blocks": 30,
+        "requests": 7680,
+        "mean_saving": 0.08063542701043191,
+        "p95_change": -0.05768768027548965
+      },
+      {
+        "blocks": 29,
+        "requests": 7424,
+        "mean_saving": 0.07004873237425824,
+        "p95_change": -0.039962309675863894
+      },
+      {
+        "blocks": 29,
+        "requests": 7424,
+        "mean_saving": 0.06499650605076812,
+        "p95_change": -0.030963488030260722
+      },
+      {
+        "blocks": 29,
+        "requests": 7386,
+        "mean_saving": 0.07191950889753229,
+        "p95_change": -0.05442989431308132
+      }
+    ]
+  }
+}

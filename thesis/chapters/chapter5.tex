@@ -88,7 +88,9 @@ The comparison at fixed memory qualifies the efficiency claim. Retaining 512 ent
 
 The direct rules in Section~\ref{sec:personal-baselines} show that a saved personal continuation can itself be a strong, inexpensive predictor. Choosing how to construct a new list leaves the next personal state unchanged. Deciding to reuse an old list changes the next cache state and hence later inputs to the controller. This difference makes an expected mixture easier to interpret for the two ranking branches.
 
-The controller reduces the average cost, while a slow refresh can still require the decision, the entire ranker and the memory update. A fixed array reduced the memory overhead on PV. It reserves the full capacity even for short histories, and linear search can become expensive as the capacity grows.
+The timing records for cohort~C show why the mean and the 95th percentile moved in opposite directions. The 162\,858 list hits reduced the overall mean by 0.1040\,ms relative to constant recomputation without memory. The 66\,958 refreshes added back 0.0144\,ms. Each contribution divides the sum of paired time differences on the corresponding requests by the total number of requests. The resulting net saving was 0.0896\,ms per request.
+
+As a descriptive check after evaluation, the analysis divided the chronological timing blocks into four consecutive parts. Mean savings ranged from 47.8\% to 50.2\%, while the 95th percentile rose by 18.1--23.4\%. The parts share listeners and hardware. These ranges describe variation within a single run and are not confidence intervals.
 
 \section{Scope and Threats to Validity}
 \label{sec:limitations}
