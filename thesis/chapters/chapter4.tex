@@ -559,3 +559,50 @@ The revised rule leaves the first position and every position occupied by a trac
 On PV, the main comparison used the strict rule with 512 entries, a single successor and no other additions. Against the fresh history ranker without memory, \ndcg{} increased from 0.128241 to 0.132685 and \recall{} from 0.291332 to 0.313712. The respective 97.5\% intervals for the gains were $[0.003083,0.006356]$ and $[0.018214,0.027017]$ from 10\,000 paired user resamples. All 17\,559 previously unobserved targets and 16\,641 recent repeats retained their positions or their absence from the top 100. The remaining 54\,225 earlier repeats accounted for 2\,040 additional hits and 61 lost hits. Mean CPU time increased from 0.2188 to 0.2471\,ms in a paired continuous replay.
 
 Allowing recent repeats to change position while keeping previously unobserved tracks fixed gave 0.145062 \ndcg{} at the same 0.313712 \recall{}. Adding up to 16 older tracks in the available positions reduced \recall{} to 0.299067 for both rules. Additional replacements can remove useful candidates when the set of permitted positions is small. Neither protected variant was tested on a new cohort.
+
+\section{When Is a Learned Ranker Necessary?}
+\label{sec:personal-baselines}
+
+Could personal transitions alone support a competitive ranking? Two development experiments used the same 50-event window and 512-entry map on PV after all three tests on new listeners.
+
+\subsection{Direct Ranking by Personal History}
+\label{sec:simple-memory}
+
+The first rule listed tracks by recency, first from the window and then from the personal map. A second rule put the latest track's last known successor first whenever available. A third also inserted up to 16 frequent training successors between the window and older sources. All three skipped duplicates and filled any gaps from training popularity.
+
+On PV, recency alone gave 0.051363 \ndcg{} and 0.267062 \recall{}. Moving the personal successor to the front raised these to 0.141318 and 0.293831. Including training successors yielded 0.141315 and 0.317105. In the two prespecified comparisons against a fresh history ranker with 512 entries, this third rule lost 0.005427 \ndcg{} and 0.005756 \recall{}. The 97.5\% intervals from 10\,000 paired user resamples were $[-0.009664,-0.001280]$ and $[-0.009813,-0.001781]$.
+
+The third rule ranked the target first in 11.82\% of cases, compared with 9.10\% for the fresh neural ranker. It averaged 0.0169\,ms per request against 0.2488\,ms for the fresh ranker and 0.1241\,ms for the controller with the same memory. Yet none of the 17\,559 previously unobserved targets entered its top ten. The recent tracks often already occupied those places.
+
+\subsection{Calling the Ranker Selectively}
+\label{sec:selective-ranker}
+
+The selective policy in Table~\ref{tab:selective-ranking} used the third rule when the map contained a successor for the latest track and the fresh neural ranker otherwise. Both branches updated the map after prediction. A new continuous replay measured all three paths together.
+
+\begin{table}[!htbp]
+\centering
+\caption[Conditional Use of the History Ranker on Validation]{Conditional Ranking on Validation With 512 Personal Transitions}
+\label{tab:selective-ranking}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Ranking & Calls & \ndcg{} & \recall{} & Mean (ms) & p95 (ms) \\
+\midrule
+Neural & 113\,258 & 0.146741 & 0.322861 & 0.248100 & 0.275750 \\
+Direct & 0 & 0.141315 & 0.317105 & 0.017173 & 0.029756 \\
+Selective & 47\,310 & 0.146751 & 0.324252 & 0.116280 & 0.267375 \\
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\begin{minipage}{.96\linewidth}
+\footnotesize\singlespacing
+Calls count executions of the network. All times include updating the map and returning a new list.
+\end{minipage}
+\end{table}
+
+The selective rule called the network on 41.77\% of requests and reduced mean processing time by 53.1\% relative to calling it on every request. Its \ndcg{} difference from constant neural ranking was 0.000009, with a pointwise 95\% interval of $[-0.003075,0.003171]$. Its \recall{} difference was 0.001391, with interval $[-0.001353,0.004164]$. Both intervals allow a loss. The near agreement of the point estimates does not establish equivalence.
+
+A retrospective control chose the network independently of context with each listener's observed frequency of neural calls. Its expected score is a weighted mean of both branches' contributions because they leave the same personal state for the next request.
+
+The two primary \ndcg{} differences were 0.005436 over direct ranking alone and 0.003536 over the expected mixture. Their 97.5\% intervals from 10\,000 paired user resamples were $[0.003825,0.007391]$ and $[0.002524,0.004619]$. For targets without an available personal successor, the network improved \ndcg{} from 0.016952 to 0.030514. Where a successor was available, the two branches differed by less than 0.00002. The selective rule recovered some top-ten hits on previously unobserved tracks, reaching 0.012216 \ndcg{} in that group compared with 0.014312 for the fresh neural ranker.

@@ -84,6 +84,8 @@ The position restriction in Section~\ref{sec:protected-results} addresses only t
 
 The comparison at fixed memory also qualifies the claim about efficiency. Retaining 512 entries and refreshing on every request yielded the best \ndcg{} and \recall{} of the nine configurations. Reducing the number of refreshes traded away part of both gains. The comparison with a fresh system without memory is relevant when choosing a complete design. The comparison at fixed memory is the one that describes the cost of making the ranking stale.
 
+The direct rules in Section~\ref{sec:personal-baselines} provide a further qualification. If the task rewards familiar tracks, a saved personal continuation is itself a strong predictor. A comparison only with a fresh neural model could overlook a much cheaper alternative. Choosing between two ways to construct a new list also differs from deciding when to reuse an old one. The former choice leaves the next personal state unchanged. A different refresh decision changes the cached ranking and hence later inputs to the controller. An expected mixture based on measured call fractions is consequently easier to interpret for the two ranking branches.
+
 The mean and the upper tail of processing time answer different engineering questions. The controller makes many requests cheap enough to reduce the average, while a refresh still incurs the cost of the decision, the entire ranker and the memory update. Reducing the memory overhead helped on PV. A fixed array reserves space for the maximum number of entries even for short histories, and linear search can become expensive if the capacity grows. The two capacities tested here provide no basis for extrapolating to arbitrary history lengths.
 
 \section{Scope and Threats to Validity}
