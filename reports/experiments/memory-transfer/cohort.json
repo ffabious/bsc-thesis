@@ -1,0 +1,22 @@
+{
+  "eligible": 6163,
+  "selected": 1024,
+  "seed": 2026121701,
+  "minimum_train_events": 20,
+  "development": 1000,
+  "first_test": 256,
+  "second_test": 1024,
+  "overlap": 0,
+  "selection_verified_twice": true,
+  "event_files_read": false,
+  "old_protocol_sha256": "59f2e8e0da07ea324d4d90fc0bc5a527e29cdf8728fe2486af622a7937d80e1c",
+  "second_ids_sha256": "52ee1d0d6698366ee6583c63e7ea217cfd5feb58954c638d3be00421e1488803",
+  "earlier_sources_sha256": {
+    "data/processed/yambda50m-audio/users.parquet": "38faf84ff49dee59ed829ddaf09a6f7a55baeb31ac860f7244c4f6daf0ea9ea0",
+    "data/processed/yambda50m-pilot/users.parquet": "6f5f1c18d068f822446d71bfbdf2870ceba60bcc51dd6caea4bad60e76144cf5",
+    "data/processed/yambda50m-pilot-audio/users.parquet": "27f101f6b67421d0bab7ccc213bd154bbc8f7b9fa92742d53177bb0d7e398332",
+    "data/processed/yambda50m-1k-audio/users.parquet": "f138396410bb3041178170ea1db85ac7998671e62fb8a7112235b14196b776be",
+    "data/runs/final-user-holdout/selected-users.csv": "2ee158e4f5a47c02c7f6f4656c85dc7150238b2cf5038bbad27e61459b3bb0dd"
+  },
+  "selected_users_sha256": "c57a47da1c39d4b54ec8f03fbe4fc693c9e6210a052f47f8393afb49d2d0d49e"
+}
