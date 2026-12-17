@@ -27,6 +27,7 @@
 | `content_refresh_features.py` / `report_content_probe.py` |4 strict-past item cues из frozen ID table/train counts, scalar/matrix parity; CT-only MSE gate≥1% до replay. Не прошедший probe не выдаётся за проверку PV quality/cost |
 | `report_student_maintenance.py` | Сравнение student43/CE42 на100 политиках, CT-selected controllers и matched simple baselines; ожидание CT-выбранных смесей, paired CI, CSV и общий frontier |
 | `replay_hybrid_sasrec.py` / `plot_sasrec_hybrid.py` | Смесь cached long / fresh recent scores с per-query z-score, alpha на CT для каждой политики и frozen PV evaluation; endpoints, CPU oracle, проверяемый resume mixture grids, CSV и quality curves; test запрещён |
+| `replay_hybrid_lags.py` | Потери от фиксированного отставания длинной ветви с неизменной свежей короткой историей и весом из CT. Парное сравнение с обеими отдельными ветвями на PV |
 | `profile_sasrec_hybrid.py` / `plot_sasrec_frontier.py` | Полные CPU/MPS serving paths long/recent/hybrid, B=1/256, память, реальные refresh counts и смешанные workload checks; CT-budget selection и frontier по измеренной полной стоимости, включая прежнюю BCE-смесь |
 | `check_sasrec_short.py` | Проверка native recent2 против padded50: все CT/PV vectors, sample full-catalog scores, все recent ranks; `--full-replay` пересчитывает все выбранные смеси с прежними alpha |
 | `benchmark_sasrec_short.py` | Парные замеры короткого/padded encoder, recent-only и fresh hybrid на одних CT запросах; CPU/MPS B=1/256, перемешанный порядок, sync, memory stage snapshots |
