@@ -10,7 +10,7 @@ bash scripts/build-thesis.sh
 
 The output is `build/latex/thesis.pdf`. Page numbers, cross-references, the contents and the lists of tables and figures update automatically.
 
-The [figure script](../scripts/plot_thesis_results.py) regenerates the data plots from the committed [fixed-lag estimates](../reports/experiments/hybrid-staleness/results.json) and [final policy results](../reports/experiments/final-user-holdout/). To regenerate them after a change to the underlying aggregates, use the Python environment from `requirements-replay.txt` and run `.venv/bin/python scripts/plot_thesis_results.py` before rebuilding the manuscript.
+The [figure script](../scripts/plot_thesis_results.py) regenerates the four data plots from the committed [fixed-lag estimates](../reports/experiments/hybrid-staleness/results.json), [cache comparison](../reports/experiments/final-user-holdout/), [controller comparisons](../reports/experiments/independent-listeners/results.json) and [memory study](../reports/experiments/memory-transfer/results.json). Use the environment from `requirements-replay.txt` and run `.venv/bin/python scripts/plot_thesis_results.py` before rebuilding the manuscript. The two examples in Chapter 3 are drawn in TikZ. The [experiment index](../reports/experiments/maintenance-studies.md) connects each study to its source records and checks.
 
 ## Abstracts and extended annotation
 

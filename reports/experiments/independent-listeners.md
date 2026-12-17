@@ -173,3 +173,24 @@ H9 повышает NDCG@10 относительно кэша на 0,004462, о�
 .venv/bin/python scripts/diagnostics/audit_independent_results.py
 .venv/bin/python scripts/diagnostics/audit_independent_results.py --ranks data/runs/independent-listeners/evaluation/ranks.npz
 ~~~
+
+Для воспроизведения самой оценки на исторической версии f10ae73
+использовался приведённый ниже вызов. Он рассчитан на уже подготовленные
+входы этой версии, с исходными контрольными суммами и незанятыми
+путями результатов. Для сверки опубликованных чисел достаточно аудита
+выше. Здесь путь к корню с исходными данными передаётся через аргумент.
+
+~~~sh
+PYTHONPATH=scripts .venv/bin/python - . <<'PY'
+import sys
+from pathlib import Path
+from independent_listeners import LOCAL, SOURCE, verify
+from evaluate_independent_listeners import evaluate
+
+root = Path(sys.argv[1]).resolve()
+if (LOCAL / "evaluation").exists() or (SOURCE / "results.json").exists():
+    raise FileExistsError("Independent evaluation has already run")
+protocol, commit = verify(root)
+evaluate(root, protocol, commit)
+PY
+~~~

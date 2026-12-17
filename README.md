@@ -14,7 +14,8 @@
 | `docs/annotation/` | Развёрнутая аннотация к выпускной работе на русском языке |
 | `docs/proposal/` | Пропозал, извлечённый текст и снимок постановки |
 | `docs/guidelines/` | Оригинальные требования к оформлению, извлечённый текст и HTML-памятка |
-| `notes/` | Первоначальные идеи и обсуждение темы |
+| `notes/` | Постановка задачи, протоколы до запуска, история решений и ограничений |
+| `reports/experiments/` | Результаты экспериментов, зафиксированные сравнения, агрегаты и проверки |
 | `references/` | Актуальный реестр литературы в CSV/JSON и библиография BibTeX |
 | `reports/literature/` | HTML-обзор, презентация и разборы Jev/SAGE |
 | `reports/conferences/` | Таблица конференций и воркшопов, источники и изображения предпросмотра |
@@ -31,9 +32,10 @@
 
 - [Текст диплома](thesis/thesis.tex) — аннотации на двух языках, шесть глав, [библиография](thesis/ref.bib) и [приложение о воспроизводимости](thesis/chapters/appex.tex). Для рецензирования используется черновой титульный лист. [Инструкция по сборке и замене обложки](thesis/README.md).
 - [Отдельные краткие аннотации](thesis/abstracts.tex) собираются из тех же текстов, что и диплом. [Развёрнутая аннотация на русском языке](docs/annotation/annotation-ru.docx) подготовлена в редактируемом формате Word.
-- [Влияние свежей короткой истории](reports/experiments/hybrid-staleness.md) — парное сравнение с фиксированным весом двух ветвей на валидации. [Финальное сравнение политик](reports/experiments/final-user-holdout.md) использует отдельную группу пользователей, один энкодер и заранее выбранные правила.
+- [Эксперименты и воспроизведение](reports/experiments/maintenance-studies.md) — карта гипотез, выборок, контрольных сумм и проверок для глав 3–5. [Парное сравнение задержек](reports/experiments/hybrid-staleness.md) отделяет эффект недостающих событий от изменения расписания.
+- [Группа A](reports/experiments/final-user-holdout.md) проверяет хранение вектора или списка. [Группа B](reports/experiments/independent-listeners.md) показывает, как учитывать сохранённую выдачу при решении об обновлении. [Группа C](reports/experiments/memory-transfer.md) проверяет память о более ранних прослушиваниях, выигрыш по повторам и потери на новых треках.
 
-- [Путеводитель по всем моделям](reports/experiments/models-guide.html) — автономный HTML: данные, target, OOT split, признаки, архитектуры, loss, 31 encoder-run, смеси, controllers, качество и ресурсы. Открывается локально без интернета; [реестр JSON](reports/experiments/models-guide/registry.json) и [описание сборки](reports/experiments/models-guide/README.md) лежат рядом.
+- [Путеводитель по ранним моделям](reports/experiments/models-guide.html) охватывает подготовку данных, 31 запуск энкодеров, смеси и первые контроллеры. Рядом находятся [реестр JSON](reports/experiments/models-guide/registry.json) и [описание сборки](reports/experiments/models-guide/README.md). Последующие эксперименты перечислены отдельно.
 - [Пропозал](docs/proposal/proposal-2026-10-09.pdf) — текущая постановка; ранние заметки отражают историю обсуждения.
 - [План экспериментов](notes/experiment-plan.md) — последовательность работ, критерии перехода и полностью локальные вычисления; [результаты подготовки данных](reports/data/preparation.md).
 - [Реестр статей](references/papers.csv) — 84 записи по состоянию на 1 ноября 2026; [JSON](references/papers.json) и [BibTeX](references/references.bib) лежат рядом. Файлы для импорта в Marginalia: [Attention Is All You Need](references/imports/attention-is-all-you-need.bib) (`P081_AttentionIsAllYouNeed`); [YouTube 2016, COLD и RecFlow](references/imports/multi-stage-recommenders.bib) (`P082_YouTubeDNN`, `P083_COLD`, `P084_RecFlow`).
@@ -523,13 +525,21 @@ fresh NDCG при59.7% always cost; это не non-inferiority claim.
 [Отчёт H7](reports/experiments/final-user-holdout.md),
 [frozen protocol](notes/final-user-holdout.md).
 
-## Итог автономной серии
+## Итог первой серии
 
 Проверены8 обоснованных гипотез: плотность правил, MLP, future labels,
 static top100 cache, переносимость, KV correctness, user-holdout и item cues.
 Последний probe улучшил MSE на0.121% при gate1% и остановлен до replay.
 25 релевантных CPU/MPS тестов прошли. [Единый индекс](reports/experiments/autonomous-series.md),
 [выводы для экспериментальной главы](notes/experimental-synthesis.md).
+
+## Продолжение экспериментов
+
+После первой серии проверены [пересортировка сохранённых кандидатов](reports/experiments/cache-ranker-comparison.md) и [решения по содержимому списка](reports/experiments/cache-informed.md). Для анализа механизма [выровнено число обновлений](reports/experiments/matched-refresh-blocks.md) и [сохранены интервалы между ними при сдвиге во времени](reports/experiments/refresh-rotation.md).
+
+В [сравнении на третьей группе](reports/experiments/memory-transfer.md) контроллер с 512 личными переходами сократил среднее время на 48,8 % относительно постоянного пересчёта той же модели без памяти. При этом 95-й процентиль вырос на 19,4 %. Улучшение обеих метрик обеспечили знакомые треки из-за пределов недавнего окна. Последующие проверки [компактного хранения](reports/experiments/packed-personal-memory.md) и [защиты новых треков](reports/experiments/protected-positions.md) относятся к данным разработки.
+
+На валидации отдельно сопоставлены [простые правила с личной памятью](reports/experiments/personal-baselines.md) и [вызов сети только при отсутствии продолжения](reports/experiments/selective-ranking.md). Это выбор способа построения нового списка. На каждом пути обновляется память о взаимодействиях, а сама выдача между запросами не хранится.
 
 ## Происхождение материалов
 

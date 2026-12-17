@@ -1,12 +1,24 @@
 # Скрипты
 
-Текущие скрипты: локальная сборка LaTeX и подготовка Yambda. Содержимое `legacy/` импортировано из предыдущей работы.
+Сборка LaTeX, подготовка Yambda и проверка экспериментов выполняются локально. В [указателе исследований](../reports/experiments/maintenance-studies.md) перечислены доступные без исходных событий проверки и зависимости от архивов. Содержимое `legacy/` импортировано из предыдущей работы.
 
 | Путь | Назначение |
 | --- | --- |
 | `build-thesis.sh` | Сборка диплома через `latexmk`, pdfLaTeX и Biber; результат — `build/latex/thesis.pdf`. С флагом `--sync` предварительно экспортирует черновики и ссылки из Marginalia |
 | `sync_marginalia.mjs` | Импорт черновиков и ссылок из Marginalia. Для глав с пометкой `% Maintained in LaTeX.` экспортирует отдельную копию в `build/marginalia/chapters/`. [Правила и команды](../thesis/README.md#marginalia) |
 | `plot_thesis_results.py` | Векторные графики для глав диплома из опубликованных JSON и CSV. Чтение событий и обучение не требуются |
+| `replay_hybrid_lags.py` | Парные потери при фиксированном весе двух ветвей и одинаковом множестве целей |
+| `cached_candidates.py`, `evaluate_cached_candidates.py`, `transfer_cached_candidates.py` | Ограниченный отбор по сохранённой выдаче, короткому энкодеру и переходам. Пилот и перенос на тысячу слушателей |
+| `cache_ranker.py`, `history_candidates.py`, `train_cache_ranker.py`, `evaluate_cache_ranker.py` | Небольшие сети для сортировки списка, кандидаты из окна и оценки H10–H12 |
+| `cache_informed_controller.py`, `train_cache_informed_controller.py`, `cache_workload.py`, `evaluate_cache_informed.py`, `compare_refresh_budgets.py` | Входы контроллера, обучение и выбор порогов на CT, два способа выбора простого правила, контрольные затраты CPU |
+| `select_independent_listeners.py`, `independent_listeners.py`, `evaluate_independent_listeners.py` | Отбор, фиксация и проверка на группе B. Результаты можно сверить через `diagnostics/audit_independent_results.py` |
+| `continuous_service.py`, `matched_refresh_blocks.py`, `run_matched_refresh_blocks.py` | Кэш в непрерывном потоке и сравнение контроллеров при одинаковых квотах |
+| `diagnostics/matched_refresh_stability.py`, `diagnostics/refresh_rotation.py` | Чувствительность к инициализации и проверка с сохранением распределения возраста в запросах |
+| `personal_continuations.py`, `evaluate_personal_continuations.py` | Личная память о переходах, раздельный вклад продвижения и добавлений в конец списка |
+| `select_memory_listeners.py`, `memory_transfer.py`, `evaluate_memory_transfer.py` | Девять сочетаний расписания и размера памяти на группе C. Проверка агрегатов через `diagnostics/audit_memory_transfer.py` |
+| `diagnostics/incremental_history.py`, `diagnostics/packed_personal_memory.py` | Два независимых опыта с C++17. Обновление суммы голосов и компактное представление личной памяти |
+| `protected_positions.py`, `evaluate_protected_positions.py`, `diagnostics/time_protected_positions.py` | Перестановка знакомых треков с защитой позиций ранее не встречавшихся, проверка и замер на PV |
+| `personal_baselines.py`, `evaluate_personal_baselines.py`, `diagnostics/selective_ranking.py` | Контроли без обученного ранжировщика и выбор пути по наличию личного продолжения |
 | `prepare_yambda.py` | Проверенная загрузка Yambda-50M, аудит, глобальный chronological split и train-only словари; результаты только в локальном `data/` |
 | `prepare_audio_embeddings.py` | Загрузка закреплённых готовых аудиовекторов с SHA-256, индекс покрытия и строгие локальные таблицы без fallback; `prepare_yambda.py --audio-items` пересобирает все части |
 | `check_yambda.py` | Независимая проверка выгруженных Parquet: SHA-256, порядок, пересечение split, строгая прошлая история и соответствие словарю |
