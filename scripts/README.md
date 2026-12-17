@@ -28,6 +28,7 @@
 | `content_refresh_features.py` / `report_content_probe.py` |4 strict-past item cues из frozen ID table/train counts, scalar/matrix parity; CT-only MSE gate≥1% до replay. Не прошедший probe не выдаётся за проверку PV quality/cost |
 | `report_student_maintenance.py` | Сравнение student43/CE42 на100 политиках, CT-selected controllers и matched simple baselines; ожидание CT-выбранных смесей, paired CI, CSV и общий frontier |
 | `replay_hybrid_sasrec.py` / `plot_sasrec_hybrid.py` | Смесь cached long / fresh recent scores с per-query z-score, alpha на CT для каждой политики и frozen PV evaluation; endpoints, CPU oracle, проверяемый resume mixture grids, CSV и quality curves; test запрещён |
+| `cache_ranker.py` / `train_cache_ranker.py` / `diagnostics/audit_cache_ranker.py` | Малый ранжировщик поверх готовых списков CE1k. Обучение на CT, независимое восстановление прослушиваний, переходов и выдачи |
 | `cached_candidates.py` / `evaluate_cached_candidates.py` | Пересортировка кэша с добавлением последних треков и продолжений из train. Сравнение с полной смесью, проверка нормировки и прямые замеры на CPU |
 | `replay_hybrid_lags.py` | Потери от фиксированного отставания длинной ветви с неизменной свежей короткой историей и весом из CT. Парное сравнение с обеими отдельными ветвями на PV |
 | `profile_sasrec_hybrid.py` / `plot_sasrec_frontier.py` | Полные CPU/MPS serving paths long/recent/hybrid, B=1/256, память, реальные refresh counts и смешанные workload checks; CT-budget selection и frontier по измеренной полной стоимости, включая прежнюю BCE-смесь |
