@@ -1,7 +1,42 @@
 % !TEX root = ../thesis.tex
+% Maintained in LaTeX.
 \appendix
-\chapter{Extra Stuff}
-\blindtext
+\chapter{Reproduction Details}
+\label{app:reproduction}
 
-\chapter{Even More Extra Stuff}
-\blindtext
+\section{Data and Model Identity}
+\label{sec:replication-inputs}
+
+The data source was the \path{flat/50m/multi_event.parquet} file at the Yambda revision cited in \cite{YambdaCard}. The preparation code preserved the original row number as the event identifier. It retained playback percentages greater than 100, since these pass the same positive-listen test as any percentage above 50. The catalog filter used the identifiers in the published audio table. The user and item mappings were built before constructing training examples.
+
+The development sample was ordered by the SHA-256 digest of the decimal seed 42, a colon and the decimal user identifier, encoded as UTF-8. The final cohort used the same ordering with seed 20261114 after excluding all development identifiers. The training-time filter was applied before sampling either cohort. The bootstrap seed was 42.
+
+The accompanying \href{https://github.com/ffabious/bsc-thesis}{thesis repository} contains the preparation code, training configurations and aggregate results. The \href{https://github.com/ffabious/bsc-thesis/blob/b590e789872656c61476694ee779049ca29fd959/reports/experiments/final-user-holdout/protocol.json}{frozen evaluation protocol} at revision \texttt{b590e78} identifies the exact vocabulary, encoder checkpoint, controller, thresholds and excluded development samples. The \href{https://github.com/ffabious/bsc-thesis/tree/ddb4f39/reports/experiments/final-user-holdout}{evaluation records} at revision \texttt{ddb4f39} contain the resulting paired estimates and block timings. The separation of these revisions makes it possible to inspect the choices that preceded access to the final outcomes.
+
+The environment used Python 3.14, DuckDB 2.0.0, NumPy 2.5.4 and PyTorch 2.15.0. A fresh training run need not reproduce a checkpoint byte for byte. The stored checksums identify the models used in the reported comparisons. The repository excludes raw listening histories, per-event ranks and model weights. The aggregate results suffice to reproduce the figures and inspect the estimates. Recomputing individual rankings requires the corresponding local inputs.
+
+\section{Schedule Grid and Controller Thresholds}
+\label{sec:replication-grid}
+
+The initial grid comprised always refreshing, refreshing only at initialization, ten event thresholds, eight time thresholds and their 80 pairwise disjunctions. The event thresholds were
+\[
+  K\in\{2,5,10,20,25,50,60,120,240,480\}.
+\]
+The time thresholds in minutes were
+\[
+  T\in\{5,30,60,120,180,360,720,1440\}.
+\]
+An extension on the development data added thresholds of three and four listens, time thresholds of three and four minutes, and the two rules $\mathrm{OR}(3,5\,\mathrm{min})$ and $\mathrm{OR}(4,5\,\mathrm{min})$. These six additions yielded the 106 simple policies used in the final evaluation. All scheduled checks took place on request. The counter reset to the current strict-past history size at each refresh.
+
+Candidate controller thresholds came from the weighted empirical distribution of training predictions at probabilities $0$, $0.10$, $0.25$, $0.50$, $0.75$, $0.90$, $0.95$, $0.99$ and $1$. Duplicate thresholds were removed. The two retained controller settings used thresholds of approximately 0.01852965 and 0.00671705. The saved protocol contains their full precision.
+
+For the secondary expected mixtures, the lower setting assigned a user to the four-event rule with probability 0.045604 and otherwise to the ten-event rule. The higher setting assigned the three-minute rule with probability 0.815860 and otherwise the two-event rule. These probabilities were computed on the CT tuning period and remained unchanged on the final cohort. The expected metric is a weighted average over the two policies' contributions for each target.
+
+\section{From Aggregate Results to Figures}
+\label{sec:replication-figures}
+
+Fig.~\ref{fig:history-lag} uses the validation estimates in \path{reports/experiments/hybrid-staleness/results.json}. The reference encoder, fixed short-branch weight and lagged input arrays are linked by checksums to the pilot. At every lag the calculation subtracts each model's fresh contribution for the same target before comparing the two losses.
+
+Fig.~\ref{fig:frontier} uses the paired measurement records in \path{reports/experiments/final-user-holdout/}. The file \path{policies.csv} gives each policy's actual refresh fraction, sampled refresh fraction, mean time and ranking metrics. The file \path{serving-results.json} contains the three block means for every measured path. Finally, \path{primary-comparison.csv} reports the same quality contrasts under each cache design because only the serving cost changes. The two cost rows for a contrast are a single statistical comparison.
+
+Running \path{scripts/plot_thesis_results.py} in the replay environment regenerates both figures without opening event data. The \path{scripts/build-thesis.sh} script compiles the document from the included figures using pdfLaTeX, Biber and latexmk.

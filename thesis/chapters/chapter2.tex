@@ -1,5 +1,6 @@
 % !TEX root = ../thesis.tex
-% Synced from Marginalia (owner=ffabious, revision=11, updated=2026-12-07T07:41:03.456Z)
+% Maintained in LaTeX.
+% Adapted from Marginalia revision 11.
 % Source note(s): Literature Review [327b2191-a53e-4bad-b99b-83b11e5eb75b]
 \chapter{Literature Review}
 \label{chap:lr}
@@ -50,7 +51,7 @@ Jev-Rec \cite{P069_JevRec} examines an additional reranker that uses textual des
 
 The distinction between stages directly frames this study. Refresh policies are compared over the same candidate set at every prediction, isolating changes in ranking quality under a common candidate-scoring contract. The following sections review how sequential recommenders construct user representations and how those representations are computed and maintained efficiently.
 
-\section{Historical Approaches and Early Sequential Recommenders}
+\section{Early Sequential Recommenders}
 \label{sec:historical-approaches-and-early-sequential-recommenders}
 
 Early recommendation methods combined general user preferences with short-range sequential transitions. Factorizing Personalized Markov Chains (FPMC) \cite{P001_FPMC} merges matrix factorization with personalized first-order Markov chains, capturing both long-term preferences and item-to-item transitions in next-basket recommendation.
@@ -59,7 +60,7 @@ Recurrent neural models process interactions in chronological order and update a
 
 Other early architectures use attention, gating, or graph structures to weight relevant events. NARM \cite{P005_NARM} combines recurrent encoding with session attention, HGN \cite{P008_HGN} applies feature- and instance-level gating, SHAN \cite{P009_SHAN} uses hierarchical attention to blend long-term and short-term interests, and SR-GNN \cite{P010_SRGNN} models session transitions as directed graphs. From a serving standpoint, recurrent states naturally support event-by-event updates, whereas window-based encoders depend on which historical items remain inside the window. Because these represent fundamentally different maintenance regimes, offline accuracy alone does not determine which architecture yields the cheapest refresh policy.
 
-\section{Self-Attention and Learning User Representations}
+\section{Self-Attention and User Representations}
 \label{sec:self-attention-and-learning-user-representations}
 
 Self-attention enables sequence encoders to model pairwise dependencies across arbitrary positions without sequential recurrence \cite{P081_AttentionIsAllYouNeed}. In sequential recommendation, causal architectures such as SASRec \cite{P011_SASRec} predict the next item using only preceding interactions, whereas bidirectional architectures such as BERT4Rec \cite{P012_BERT4Rec} reconstruct masked items from both left and right context. This structural distinction directly governs state maintenance: appending a new interaction alters earlier hidden states under bidirectional attention, whereas causal attention avoids backward dependencies, though reuse still requires unchanged positional inputs and retained history context, as examined in Section~\ref{sec:reuse-of-computation}.
@@ -86,7 +87,7 @@ Recurrent and state-space models offer compact, fixed-size hidden states that ca
 
 Non-attentive alternatives include FMLP-Rec \cite{P043_FMLPRec}, which replaces attention with learnable frequency-domain filters and MLPs over the full window, and AutoSeqRec \cite{P052_AutoSeqRec}, which updates input interaction matrices incrementally with frozen model weights while still incurring matrix storage and forward-pass cost. Across all these families, full-sequence inference latency, per-event update cost, and per-user state memory are distinct quantities: a model that encodes full histories quickly does not necessarily provide cheap exact incremental updates, and architectural speedups do not establish an advantage for any specific refresh policy.
 
-\section{Inference and User Representation Maintenance}
+\section{Maintaining User Representations}
 \label{sec:inference-and-user-representation-maintenance}
 
 \subsection{Cached Representations and Incremental Updates}
@@ -130,31 +131,31 @@ These techniques target different cost components: HSTU/M-FALCON \cite{P037_HSTU
 
 For the chosen SASRec-style encoder, exact KV reuse is conditional. Original SASRec truncates histories, left-pads short sequences, and uses learned positional embeddings \cite{P011_SASRec}. Appending an event can shift positions, while dropping an old event changes the context of retained states. A causal mask alone therefore does not ensure equivalence. Reuse is expected only for an append-only extension that preserves previous tokens, positional inputs, and attention dependencies at every layer, with fixed weights and dropout disabled.
 
-Full recomputation means rebuilding all states from the current retained history window using identical tokenization, positions, masks, and weights, then applying the same recent-history encoder and scoring head. The equivalence test compares hidden states and item scores in FP32 with absolute tolerance $10^{-5}$ and relative tolerance $10^{-4}$. It covers append, padding shifts, and window eviction; invalidated states are recomputed. Savings are reported only after this check, including the cost of invalidation. Approximate reuse is reported separately.
+For a rolling window, the appropriate reference rebuilds the encoder from the events still present in the window. An incremental implementation that retains information from an evicted token implicitly defines a different history. Section~\ref{sec:kv-protocol} specifies the numerical criterion used to distinguish these cases in this study.
 
 \subsection{Refresh Policies and Adaptive Computation}
 \label{sec:refresh-policies-and-adaptive-computation}
 
 Refresh policies determine when user representations are updated. Previous work studies representation staleness and combines event-triggered and periodic updates \cite{P035_LongHistoryUserTransformers}. Related approaches dynamically adapt the input sequence length \cite{P053_SequenceAdaptationviaRL} or learn how many internal computation steps to execute per input \cite{P068_AdaptiveComputationTime}.
 
-Policy-gradient methods provide one way to learn sequential decisions from rewards (REINFORCE \cite{P077_REINFORCE_Williams}) and have been adapted with off-policy corrections for large-scale recommendation policies \cite{P078_TopK_OffPolicy_REINFORCE}. The proposed controller is a one-hidden-layer predictor using cache age, event count, and recent activity. It refreshes when predicted NDCG@10 gain per unit of refresh time exceeds a threshold selected on validation data for the target budget. It does not use the next-item label at prediction time. Its feature and decision costs count toward that budget; parameter count and training cost are reported separately. Improvement means higher test NDCG@10 than the best simple schedule within the same budget.
+Policy-gradient methods provide one way to learn sequential decisions from rewards \cite{P077_REINFORCE_Williams}. Their application to large-scale recommendation has required corrections for data collected under previous policies \cite{P078_TopK_OffPolicy_REINFORCE}. Refresh decisions in a fixed offline replay offer another possibility. The same logged play can be scored with both a fresh and a stale representation. The difference supplies a supervised target for estimating the immediate value of an update. Section~\ref{sec:controller-design} describes this approach and its limitations for decisions that affect later cache states.
 
-\section{Datasets, Evaluation, and Reproducibility}
+\section{Datasets, Evaluation and Reproducibility}
 \label{sec:datasets-evaluation-and-reproducibility}
 
 Yambda-5B \cite{P058_Yambda5B} provides timestamped music interactions with implicit and explicit feedback, enabling recommendation quality to be tracked chronologically as new events arrive. At every prediction, the model must use only information available strictly prior to that moment; violating global temporal order introduces data leakage and distorts offline conclusions \cite{P059_DataLeakageStudy}.
 
 The candidate evaluation protocol also strongly influences measured accuracy. Metrics computed over small sampled candidate sets can disagree with full-catalog rankings, so policy comparisons require a consistent candidate evaluation procedure \cite{P060_OnSampledMetrics}. Empirical audits further show that simple baselines can be competitive with neural session models \cite{P061_SessionEvaluationComparison}, that implementation and training details strongly affect replicability \cite{P062_BERT4RecReplicability}, and that weakly tuned baselines can produce misleading progress claims \cite{P063_AreWeMakingProgress}.
 
-The primary evaluation ranks the full training-item catalog, which contains more than 100 items, with the same candidates for all policies. Previously listened tracks remain eligible. Events with targets outside this catalog are excluded, and their fraction is reported; sampled-candidate results, if used, are labeled separately. Quality is measured with NDCG@10 and Recall@100.
+For a music service, excluding previously consumed items removes legitimate repeat plays from the task. This study retains them and evaluates each policy over the complete training catalog of the corresponding model. It reports separately how often an eligible play lies outside the final model's vocabulary. The evaluation counts a recommendation as a hit only when the observed track reaches the specified cutoff among all candidates.
 
-Cache-age analysis pairs fresh and stale predictions at the same events, keeping weights, candidates, and recent-history inputs fixed. The per-event metric difference measures the loss relative to immediate refresh. Results are grouped by elapsed time and missed-event count and stratified by user activity measured before each prediction. Confidence intervals use user-level bootstrap sampling; raw accuracy differences between age groups are not interpreted as staleness effects.
+Comparing raw accuracy across age groups can confound the cost of a stale representation with differences in listening habits. The paired design in Section~\ref{sec:staleness-design} measures both predictions on the same event. User-level resampling preserves the dependence between repeated observations from each listener.
 
-Cost is total processing time divided by the number of evaluated predictions on fixed hardware and batching settings. It includes initialization, background refreshes, recent-history encoding, scoring, cache handling, and controller overhead; memory is reported separately. Diagnostic fresh predictions used only for paired analysis are excluded from policy deployment cost. These experiments evaluate offline prediction quality; changes in user satisfaction require separate evaluation.
+A similar distinction applies to resource measurements. A reduction in encoder calls may have little impact on response time if catalog scoring dominates the computation. The relevant comparison therefore includes every operation needed to return a ranking under each cache design, with separate accounting for per-user storage. The replay measures ranking quality on observed histories. It cannot determine how a different ranking would change future listening behavior.
 
 \section{Synthesis and Research Gap}
 \label{sec:synthesis-and-research-gap}
 
 Prior work already establishes cached representations, staleness analysis, and hybrid refresh \cite{P031_PinnerFormer,P035_LongHistoryUserTransformers}. This study tests whether their conclusions transfer to music next-item prediction, where the target and interaction stream differ from longer-term engagement and advertising CTR. Table~\ref{tab:maintenance-approaches} identifies the remaining comparison limits.
 
-The contribution is a reproducible comparison of fixed-time, event-count, hybrid, and learned refresh policies at common total compute budgets on public music data. Paired fresh--stale predictions separate refresh-related loss from differences between evaluation events, while activity strata show where it is largest. The learned controller is useful only if its quality gain survives accounting for its overhead. KV-state reuse is a separate feasibility test against a precisely defined full recomputation, rather than an assumed source of savings.
+Three comparisons follow from this gap. The first separates an improvement in fresh accuracy from a reduction in sensitivity to missing observations. The second compares simple and learned refresh decisions while charging for the work required on a hit as well as on a refresh. The third checks whether a proposed incremental update preserves the output of the current-window encoder. Together these comparisons distinguish the value of more recent information from the cost of computing and serving it.

@@ -28,6 +28,9 @@
 
 ## С чего начать
 
+- [Текст диплома](thesis/thesis.tex) — аннотации на двух языках, шесть глав, [библиография](thesis/ref.bib) и [приложение о воспроизводимости](thesis/chapters/appex.tex). Для рецензирования используется черновой титульный лист. [Инструкция по сборке и замене обложки](thesis/README.md).
+- [Влияние свежей короткой истории](reports/experiments/hybrid-staleness.md) — парное сравнение с фиксированным весом двух ветвей на валидации. [Финальное сравнение политик](reports/experiments/final-user-holdout.md) использует отдельную группу пользователей, один энкодер и заранее выбранные правила.
+
 - [Путеводитель по всем моделям](reports/experiments/models-guide.html) — автономный HTML: данные, target, OOT split, признаки, архитектуры, loss, 31 encoder-run, смеси, controllers, качество и ресурсы. Открывается локально без интернета; [реестр JSON](reports/experiments/models-guide/registry.json) и [описание сборки](reports/experiments/models-guide/README.md) лежат рядом.
 - [Пропозал](docs/proposal/proposal-2026-10-09.pdf) — текущая постановка; ранние заметки отражают историю обсуждения.
 - [План экспериментов](notes/experiment-plan.md) — последовательность работ, критерии перехода и полностью локальные вычисления; [результаты подготовки данных](reports/data/preparation.md).
@@ -36,11 +39,10 @@
 - [Черновик семи секций Literature Review](notes/literature-review-draft.md) — краткий текст со ссылками у конкретных механизмов; по результатам аудита и выбору автора используются только источники категории `established`. [План и карта исходного покрытия](notes/introduction-literature-review-plan.md) лежат рядом.
 - [Обзор литературы](reports/literature/literature-review.html) и [презентация](reports/literature/literature-brief.html) — открыть локально в браузере. Часть обзоров ещё описывает прежнюю подборку из 75 работ; актуальный состав находится в реестре.
 - [Конференции и воркшопы](reports/conferences/conferences-and-workshops-2026.xlsx) — сохранённый снимок, согласно исходному описанию обновлённый 19 октября 2026. Даты не обновляются автоматически.
-- [LaTeX-шаблон](thesis/thesis.tex) — содержит демонстрационные главы и титульный лист. Библиография `thesis/ref.bib` пока является частью шаблона; реестр литературы находится в `references/references.bib`.
 
 ## Работа с текстом диплома
 
-Главный файл — `thesis/thesis.tex`. Главы находятся в `thesis/chapters/`, изображения — в `thesis/figs/`. Шаблон можно загрузить в Overleaf целиком папкой `thesis/`; исходная [памятка шаблона](thesis/README.md) сохранена.
+Главный файл — `thesis/thesis.tex`. Главы находятся в `thesis/chapters/`, изображения — в `thesis/figs/`. Для сборки в Overleaf достаточно содержимого папки `thesis/`. Текущие главы редактируются в LaTeX. Входящие версии из Marginalia сохраняются отдельно для [сравнения](thesis/README.md#marginalia).
 
 На macOS локальный компилятор и обработчик библиографии устанавливаются через Homebrew:
 

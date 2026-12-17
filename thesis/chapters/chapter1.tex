@@ -1,62 +1,48 @@
 % !TEX root = ../thesis.tex
-% Synced from Marginalia (owner=ffabious, revision=11, updated=2026-12-07T07:41:03.456Z)
-% Source note(s): Introduction [02aa884d-ff1b-461d-beb8-bcf0c65f2c0c]
+% Maintained in LaTeX.
+% Adapted from Marginalia revision 11, Introduction [02aa884d-ff1b-461d-beb8-bcf0c65f2c0c].
 \chapter{Introduction}
 \label{chap:intro}
 
 \section{Background}
 \label{sec:background}
 
-Recommender systems (RecSys) are machine learning methods that suggest items most likely to be relevant to a user \cite{P032_TransAct}. They typically rely on implicit signals (such as clicks, views, and listens) or explicit signals (such as likes, dislikes, and ratings) collected from past user activity \cite{P058_Yambda5B}.
+A music recommender can use a listener's recent plays to predict which track the listener will choose next. The latest play can be informative, particularly when it marks a change in listening habits. Incorporating it into every prediction, however, requires the service to update the representation of the listener's history. A system that serves many requests must decide when this computation is worthwhile.
 
-With the introduction of the Transformer architecture \cite{P081_AttentionIsAllYouNeed}, researchers and practitioners began integrating self-attention into sequential recommenders. Self-attention enables models to capture dependencies across interactions in a user's history.
+Recommender systems use implicit signals such as clicks, views and listens, as well as explicit signals such as ratings, likes and dislikes \cite{P032_TransAct,P058_Yambda5B}. Sequential recommenders preserve the order of previous interactions. Depending on the application, the prediction target can be the next item \cite{P011_SASRec}, a type of action \cite{P033_TransActV2}, engagement over a future period \cite{P031_PinnerFormer} or explicit feedback \cite{P034_ARGUS}. The value of a recent observation may differ across these objectives.
 
-Sequential recommender systems use a user's interaction history to predict the next item \cite{P011_SASRec}, although alternative objectives are also used, including action prediction \cite{P033_TransActV2}, probability of engagement within a future time window \cite{P031_PinnerFormer}, and explicit feedback prediction \cite{P034_ARGUS}.
+The Transformer architecture \cite{P081_AttentionIsAllYouNeed} enables a sequence model to link interactions at different positions through self-attention. An encoder can summarize the resulting history in a dense user vector \cite{P031_PinnerFormer,P034_ARGUS}. A scoring function can then compare this vector with item embeddings using inner products or cosine similarity. Production systems often reduce the candidate set in several stages before producing the final ranking \cite{P082_YouTubeDNN,P083_COLD,P084_RecFlow}. This thesis studies a single scoring stage with the same candidates for every policy in a comparison.
 
-In embedding-based recommenders, a user's history is commonly encoded into a dense vector that summarizes that user's preferences \cite{P031_PinnerFormer,P034_ARGUS}. This representation is then compared with item representations of the same dimensionality via cosine similarity or inner products to score candidate items, which are ranked and presented according to the application task.
-
-Production recommender systems typically operate in multiple stages, where each downstream ranker evaluates a smaller set of top-scoring candidates passed from an earlier stage \cite{P082_YouTubeDNN,P083_COLD,P084_RecFlow}. This study focuses specifically on using a sequential recommender to score the same candidate set for all refresh policies at each prediction, with no additional re-ranking stage.
-
-Because repeatedly encoding a long interaction history is computationally expensive, many production systems compute user representations offline and cache them for subsequent requests \cite{P031_PinnerFormer,P034_ARGUS}. These representations are refreshed periodically and reused between updates even as new interactions arrive, reducing computation on the request path.
-
-Beyond caching the final user representation, intermediate Transformer key-value (KV) states can be reused when processing new interactions \cite{P037_HSTUMFALCON}. Although KV reuse may reduce refresh costs, changes to the retained history window or positional inputs can invalidate cached states.
+Computing a user vector ahead of time allows a system to reuse it across requests \cite{P031_PinnerFormer,P034_ARGUS}. The saving depends on what the system must still do. If every request requires new candidate scores, a cache hit saves only the encoder computation. If the catalog and all scoring inputs stay fixed, the service can also save and return the previous ranking. These two designs can give identical predictions at different costs.
 
 \section{Problem Statement}
 \label{sec:problem-statement}
 
-Between refreshes, a cached long-history representation does not incorporate newly observed interactions. A lightweight recent-history encoder can capture immediate activity, but the impact of leaving the long-history representation unchanged requires systematic investigation. A stale representation may degrade recommendation quality, and the severity of this degradation may vary across users and activity levels. Cache age can be measured both by elapsed wall-clock time and by the number of new interactions since the last refresh. The practical question is how much computation can be saved by reducing refresh frequency while preserving recommendation quality.
+A cached vector omits interactions observed since its last refresh. Some users may have many new plays within a few minutes, while others may return after a day with little new activity. The working hypothesis is that the benefit of a refresh varies across prediction opportunities and can be estimated from the history available before the next request.
 
-Prior work has explored several strategies for computing and maintaining user representations:
+Prior work has studied periodic user embeddings \cite{P031_PinnerFormer,P034_ARGUS}, combinations of cached representations and real-time activity \cite{P032_TransAct,P035_LongHistoryUserTransformers}, and incremental memory updates \cite{P024_MIMNUIC}. A study of online advertising also measures representation lag and combines event-triggered refreshes with scheduled recomputation \cite{P035_LongHistoryUserTransformers}. These results leave open how well similar designs work for music next-item prediction and whether a learned decision rule justifies its own processing cost.
 
-\begin{itemize}
-  \item periodically refreshed long-history representations \cite{P031_PinnerFormer,P034_ARGUS};
-  \item cached long-history representations combined with a real-time recent-history encoder \cite{P032_TransAct,P035_LongHistoryUserTransformers};
-  \item incrementally updated user states \cite{P024_MIMNUIC}.
-\end{itemize}
+A separate question concerns the work required by a refresh. Transformers can share intermediate key and value (KV) states when the history prefix is unchanged \cite{P037_HSTUMFALCON}. An encoder with a bounded window can shift the positions of earlier items or remove an old interaction as a new one arrives. Reusing the corresponding states requires a check against the intended computation.
 
-This study examines refresh policies for music next-item prediction on Yambda-50M \cite{P058_Yambda5B}. Staleness analysis and hybrid refresh have been studied in online advertising \cite{P035_LongHistoryUserTransformers}; the open question here is whether those findings transfer to music next-item prediction and whether a learned policy improves quality within the same total computational budget.
+This study addresses four research questions.
 
-This problem motivates four research questions:
-
-\begin{enumerate}
-  \item How much recommendation quality is lost relative to a fresh representation at the same prediction events as the cache ages?
-  \item Which simple refresh policies provide the best recommendation quality at the same computational budget?
-  \item To what extent does a learned controller improve upon simple refresh policies within the same total computational budget, including its own overhead?
-  \item Under what conditions does KV-state reuse preserve the outputs of full recomputation while reducing total update cost?
+\begin{enumerate}[label=\textbf{RQ\arabic*.},leftmargin=3.7em]
+  \item How much ranking quality is lost as the cached history ages, and how much of that loss can a fresh short-history encoder recover?
+  \item Which simple refresh schedules give the highest \ndcg{} within a processing-time budget, and how does the answer depend on the cached output?
+  \item Does a learned controller improve on simple schedules when the comparison includes the time spent making its decisions?
+  \item Under what conditions does reusing KV states reproduce full recomputation, and can those conditions support cheaper updates in the chosen encoder?
 \end{enumerate}
-
-These questions are examined through chronological offline replay, targeted ablations, and controlled comparisons of refresh policies.
 
 \section{Research Goal}
 \label{sec:research-goal}
 
-The goal of this study is to investigate how the age of a cached user representation affects recommendation quality, which simple refresh policies maximize NDCG@10 within a fixed processing-time budget, and to what extent a trained controller can improve upon them. The study also examines when KV-state reuse can reduce update costs while preserving the outputs of full recomputation.
+The goal is to quantify the relationship between the freshness of a user representation, the quality of next-track rankings and the time required to serve them. The primary metric is normalized discounted cumulative gain at rank ten (\ndcg{}). Recall at rank 100 (\recall{}) measures how often the observed track enters a larger candidate list. Both are evaluated against the same full catalog within each experiment. Processing time and cache memory are reported separately.
 
 \section{Design Approach}
 \label{sec:design-approach}
 
-This study uses the Yambda-50M \cite{P058_Yambda5B} music recommendation dataset to evaluate refresh policies in a sequential recommendation setting. The primary recommender uses a SASRec-style encoder \cite{P011_SASRec} within an architecture that combines a cached long-history representation with a recent-history encoder \cite{P035_LongHistoryUserTransformers}. The model is trained for next-item prediction and evaluated through chronological offline replay, ensuring that only interactions and feedback observed strictly before each prediction timestamp are available.
+The experiments use the Yambda-50M music interaction data \cite{P058_Yambda5B}. A chronological replay exposes only interactions strictly preceding each prediction time. A pilot compares a SASRec-style encoder \cite{P011_SASRec} of the last 50 listens, an encoder of the latest two listens and a combination of their scores. Holding the combination weight fixed makes it possible to isolate how a fresh short history changes the loss from a delayed long history.
 
-Refresh policies are compared using a fixed recommender, with policy tuning and controller training restricted to periods preceding the final test period. Baselines include refreshing at every prediction, keeping the initial cache without subsequent refreshes, fixed-time and fixed-event-count schedules, and hybrid rules that refresh when either threshold is reached. Evaluation compares NDCG@10 at common total processing-time budgets per prediction and reports the quality--cost frontier, Recall@100, and memory consumption. The candidate protocol and paired staleness analysis are specified in Section~\ref{sec:datasets-evaluation-and-reproducibility}. KV-state reuse remains a feasibility question and is verified against the reference computation defined in Section~\ref{sec:reuse-of-computation}.
+The policy comparison uses a single frozen encoder trained on a larger sample. A fixed scoring function makes the final ranking reusable between refreshes and allows a direct comparison of vector and list caching. Simple policies use elapsed time, new event counts or both. A supervised controller predicts the immediate gain from refreshing. The main controller comparisons use a separate group of listeners selected before their evaluation outcomes were examined.
 
-The intended contribution is a controlled comparison of refresh policies on public music data, including an empirical test of whether a learned controller improves the quality--cost frontier. A positive result for the controller or for KV-state reuse is not assumed.
+The contribution is a paired estimate of the cost of missing recent interactions and an evaluation of refresh policies under explicit serving assumptions. A numerical study also identifies when the retained attention states cease to represent the current window. Chapter~\ref{chap:lr} reviews related approaches. Chapter~\ref{chap:met} defines the protocol, Chapter~\ref{chap:impl} reports the experiments and Chapter~\ref{chap:eval} discusses their implications and limitations. Chapter~\ref{chap:conclusion} summarizes the conclusions and directions for further work.

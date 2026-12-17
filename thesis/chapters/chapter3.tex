@@ -1,45 +1,195 @@
 % !TEX root = ../thesis.tex
-\chapter{Methodology}
+% Maintained in LaTeX.
+\chapter{Design and Methodology}
 \label{chap:met}
 
-Referencing other chapters \ref{chap:lr}, \ref{chap:met}, \ref{chap:impl}, \ref{chap:eval} and \ref{chap:conclusion}
-\begin{longtable}{c|c}
-\caption[This is the title I want to appear in the List of Tables]{Simulation Parameters} \label{table:thisimulation_params} \\
-\hline
-A & B  \\
-\hline
-\endfirsthead
-\multicolumn{2}{@{}l}{} \\
-\hline
-A & B \\
-\hline
-\endhead
-\hline
- \textbf{Parameter} & \textbf{Value}\\
- \hline
- Number of vehicles & $|\mathcal{V}|$\\
- \hline
- Number of RSUs & $|\mathcal{U}|$\\
- \hline
- RSU coverage radius & 150 m\\
- \hline
- V2V communication radius & 30 m\\
- \hline
- Smart vehicle antenna height & 1.5 m\\
- \hline
- RSU antenna height & 25 m\\
- \hline
- Smart vehicle maximum speed & $v_{max}$ m/s\\
- \hline
- Smart vehicle minimum speed & $v_{min}$ m/s\\
- \hline
- Common smart vehicle cache capacities & $[50, 100, 150, 200, 250]$ mb\\
- \hline
- Common RSU cache capacities & $[5000,1000,1500,2000,2500]$ mb\\
- \hline
- Common backhaul rates & $[75, 100, 150]$ mb/s\\
- \hline
-\end{longtable}
+A listener may return after an hour without having played another track, or may have played a dozen tracks in that hour. A cached representation has the same age in seconds in both cases. Its input has changed only in the second case. This distinction motivates two experiments. The first removes recent observations from a fixed history and measures the resulting change in ranking. The second lets each policy decide when to refresh its own cache and measures the work required to serve its predictions.
 
+The fixed-lag experiment addresses the first research question (RQ1), including the contribution of a separate encoder of recent activity. The policy experiment compares simple schedules (RQ2) and tests the additional value of a learned controller (RQ3). A separate numerical experiment asks whether an individual refresh can reuse intermediate attention states (RQ4). All four experiments use frozen recommender weights during evaluation.
 
-\ldots
+\section{Prediction Events and Available History}
+\label{sec:prediction-events}
+
+\subsection{Data and Time Order}
+\label{sec:event-order}
+
+The source was the 50M subset of Yambda, a public collection of interactions with Yandex Music \cite{P058_Yambda5B,YambdaCard}. The flat multi-event file contained 47\,790\,449 events from 10\,000 users. The study retained the 46\,467\,212 listens, including both organic and recommendation-driven plays. Explicit actions such as likes and dislikes did not enter the histories. Repeated tracks remained available as candidates because a listener can choose a track again.
+
+The released timestamps have a resolution of five seconds \cite{YambdaCard}. Let $G_{u,t}$ contain all retained listens by user $u$ at timestamp $t$. A request in the replay corresponds to one such group. Its input history $H_{u,t}$ contains only events with timestamps strictly below $t$. The system first produces one ranking for the entire group and then appends the group to the history. The original file order breaks ties inside a group once it belongs to the past. This order makes the input reproducible, although the sequence of actions within a five-second interval is unknown.
+
+A listen was a positive target if the recorded playback ratio exceeded 50\%, the user had at least one preceding event, and the track belonged to the scoring catalog. Short plays also became part of the history. The model observed track identifiers, with no access to the playback ratio of the event being predicted. This defines a next-item task evaluated at positive listens. The system makes a prediction even for a request with no eligible target. If several listens in a group qualify, each contributes separately to quality using the same ranking.
+
+For example, suppose a listener played track $A$ at time 10, tracks $B$ and $C$ at time 15, and track $D$ at time 30. Both $B$ and $C$ are scored from the history $(A)$. If only $C$ passes the playback threshold, the request at time 15 contributes once to the quality average. At time 30 the history is $(A,B,C)$, including the short play of $B$. The cost calculation counts the request at time 15 once, regardless of how many tracks qualified.
+
+\subsection{Development Samples and Item Catalogs}
+\label{sec:development-catalogs}
+
+A single set of temporal boundaries applied to all users. This prevents a model trained on later observations from being evaluated on an earlier part of another user's history \cite{P059_DataLeakageStudy}. The last 42 days were reserved for model selection, controller development, policy validation and testing. Table~\ref{tab:timeline} gives the exclusive upper boundary of each period in seconds from the start of the dataset. Histories carried over across boundaries.
+
+\begin{table}[htbp]
+\centering
+\caption[Chronological Design and Development Targets]{Chronological Design and Eligible Targets in the Two Development Samples}
+\label{tab:timeline}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Period & End (s) & 256 users & 1\,000 users \\
+\midrule
+Encoder training & 22\,371\,205 & 739\,571 & 2\,799\,860 \\
+Model validation & 22\,976\,005 & 29\,313 & 100\,809 \\
+Controller development (CT) & 24\,185\,605 & 52\,191 & 182\,749 \\
+Policy validation (PV) & 24\,790\,405 & 23\,394 & 88\,425 \\
+Development test & 26\,000\,005 & 45\,711 & 175\,831 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Of the 10\,000 users, 8\,454 had at least 20 training listens. Sorting these users by a seeded hash of their identifiers and taking the first 256 or 1\,000 produced nested development samples. The selection used no later activity. The smaller sample supported repeated architectural comparisons. The larger one provided the recommender and controller for the final evaluation.
+
+The catalog for each sample contained tracks observed in its training period for which Yambda supplied an audio embedding. This filter originated in an experiment comparing item representations. Retaining it kept the event stream and candidate set constant across the subsequent model comparisons within each sample. The models studied here learned item embeddings from identifiers. They received no audio vectors as features.
+
+Applying the catalog filter to all periods left 114\,125 candidate tracks in the smaller sample and 244\,194 in the larger one. A filtered play could no longer appear in a history or count toward a refresh threshold. Consequently, the results describe the retained stream, and scores from the two samples reflect different catalogs as well as different users.
+
+\subsection{Final Evaluation on Separate Users}
+\label{sec:holdout-design}
+
+Earlier comparisons of encoder training objectives had already used the development test outcomes in Table~\ref{tab:timeline}. Although each checkpoint was selected on model validation, the development test had informed the choice of modeling approach. The final controller comparison therefore used a separate group of listeners.
+
+The source pool for this comparison retained training tracks with audio embeddings across the 8\,454 eligible users. After this filtering, 7\,443 listeners outside the development samples still had at least 20 training listens. The first 256 by a new seeded hash formed the final cohort. The cohort, scoring vocabulary, model checkpoints, controller thresholds, simple comparators and primary contrasts were fixed before their test outcomes were examined. The final replay covered the same last 14 days as the development test. Appendix~\ref{app:reproduction} identifies the frozen protocol.
+
+The recommender could use each new listener's earlier history. A track in the broader pool but outside the 244\,194-item vocabulary occupied a history position as an unknown token. Such tracks remained in the event counts but could never be recommended. The evaluation reports the fraction of positive targets with a history that the vocabulary covered. This is a test of transfer to previously unseen listeners with available histories. It does not measure accuracy at a user's first interaction.
+
+\section{Recommenders and Scoring}
+\label{sec:recommenders}
+
+\subsection{A Bounded History Encoder}
+\label{sec:bounded-encoder}
+
+The encoder follows the causal self-attention design of SASRec \cite{P011_SASRec}. The term \emph{long history} denotes the most recent 50 retained listens, in contrast to the two listens used by the short branch. The model has no permanent user identifier embedding. A listener with a known sequence can therefore receive predictions even if the listener was absent from training.
+
+For a history $H$, let $W_k(H)$ be its suffix of at most $k$ events. Let $f_\theta$ return the final position of the encoded window, $e_i$ denote the learned embedding of track $i$, and $\mathcal{I}$ the training catalog. The score for item $i$ and the training loss for a target $y$ are
+\begin{align}
+  s_i(H) &= e_i^\top f_\theta(W_{50}(H)), \label{eq:score}\\
+  \ell(H,y) &= \log\!\left(\sum_{i\in\mathcal{I}}\exp s_i(H)\right)-s_y(H).
+  \label{eq:ce}
+\end{align}
+The input and output share the item table. Padding and the unknown token have no output class. Equation~\eqref{eq:ce} uses the full catalog, so the loss does not depend on a sampled set of negatives. Each eligible training event provides a prefix and one target. At evaluation the ranker orders candidates by decreasing score and breaks exact ties by increasing item index.
+
+The experiments use three names to distinguish models with the same hidden dimension. \ceLong{} and \ceRecent{} are the 50-event and two-event cross-entropy models trained on the 256-user sample. \ceMain{} is the 50-event model trained on the 1\,000-user sample. A separate set of distilled encoders provides a check on sensitivity to training choices in the smaller sample.
+
+\subsection{Keeping the Short Branch Fresh}
+\label{sec:fixed-mixture}
+
+A separate short encoder can represent activity that occurred after the last update of the long branch \cite{P035_LongHistoryUserTransformers}. The two models in the pilot have independent item tables. To combine their scores, each branch centers its logits over the full catalog and divides by the population standard deviation with a floor of $10^{-8}$. Denote this transformation by $z$. If $H^c$ is the history used at the last long-branch refresh and $H$ is the current history, the combined score vector is
+\begin{equation}
+  s^{\mathrm{mix}}(H^c,H)
+  = (1-\alpha)\,z\!\left(s^{\mathrm{long}}(H^c)\right)
+  + \alpha\,z\!\left(s^{\mathrm{recent}}(H)\right).
+  \label{eq:mix}
+\end{equation}
+The short model uses $W_2(H)$ at every request. Its input can overlap the history seen by the long model. The two components in~\eqref{eq:mix} express relative scores within a query and need no shared embedding space.
+
+The pilot considered weights from zero to one in increments of 0.1. On the controller development period (CT), the largest \ndcg{} with both branches fresh occurred at $\alpha=0.4$, with ties resolved in favor of a smaller weight. The fixed-lag experiment retained this value for every delay. A separate pilot allowed a different weight for each schedule. Only the fixed-weight comparison isolates the effect of withholding observations from the long encoder while keeping the short branch and score combination unchanged.
+
+\section{Measuring Staleness}
+\label{sec:staleness-design}
+
+A fixed lag controls which observations reach the encoder. For an elapsed-time lag $d$, the long branch receives events with timestamps less than $t-d$. The five delays were 5 and 30 minutes, 2 hours, 1 day and 7 days. For an event lag $k$, the experiment withheld at least the last $k$ observations. When a cutoff fell inside a timestamp group, the entire group was withheld. The event lags were 1, 5, 10, 25 and 50. For both types of lag, the encoder rebuilt its window from the resulting prefix.
+
+Each comparison included only targets with a nonempty prefix under every condition. All 23\,394 policy validation (PV) targets in the smaller sample met this criterion. The model, candidates and target identities were fixed across lags. With a time cutoff, two histories can be identical even at a nonzero lag. The comparison retains such cases because inactivity is part of the observed stream.
+
+Let $m_j^a(d)$ be the contribution of target $j$ to a ranking metric under model $a$ and lag $d$. For $N$ paired targets, define the loss and the reduction in loss from using a short branch as
+\begin{align}
+  L_a(d)&=\frac{1}{N}\sum_{j=1}^N \bigl[m_j^a(0)-m_j^a(d)\bigr],
+  \label{eq:lag-loss}\\
+  D(d)&=L_{\mathrm{long}}(d)-L_{\mathrm{mix}}(d).
+  \label{eq:mitigation}
+\end{align}
+A positive $D(d)$ means the mixture loses less in absolute metric units. Comparing only the two stale scores would also include any advantage the mixture had when both models were fresh. A second comparison against the recent-only model asks whether adding the older long history still helps. These two questions can have different answers.
+
+Activity strata use the number of listens in the preceding 24 hours, excluding the current group. The boundaries are 0--9, 10--49 and at least 50 listens. The same targets remain in each stratum for all lags. These summaries describe how the loss varies with prior activity. They do not identify a causal effect of user activity.
+
+\section{Refresh Decisions in Chronological Replay}
+\label{sec:policy-design}
+
+\subsection{A Cache for Each Policy}
+\label{sec:policy-cache}
+
+Each policy starts a period with an empty cache and a populated listening history. Its first request for a user always triggers a refresh. On later requests, let $c$ be the time of its most recent refresh for that user and $n(t)$ the number of retained events strictly before time $t$. The policy observes the elapsed time $t-c$ and the number of unencoded events $n(t)-n(c)$. This count includes the group observed immediately after the decision at $c$.
+
+A time rule refreshes when $t-c\geq T$. An event rule refreshes when $n(t)-n(c)\geq K$. The combined rule, denoted by $\mathrm{OR}(K,T)$, refreshes when either condition holds. The other two policies refresh on every request or retain the initial representation throughout the period. Together with the threshold choices in Appendix~\ref{app:reproduction}, these definitions give 106 simple policies.
+
+Consider a cache refreshed at minute zero, with subsequent requests at minutes two, four and eight. A five-minute rule reuses the initial cache at minutes two and four and refreshes at minute eight. The new representation then includes the groups at minutes two and four. A fixed five-minute lag at minute eight would exclude every event from minute three onward, including the group at minute four. The distinction matters because a schedule incurs work only when a request triggers a refresh.
+
+\subsection{Learning the Benefit of a Refresh}
+\label{sec:controller-design}
+
+The controller estimates the immediate change in recommendation quality from refreshing a cached vector. For request $r$, let $Y_r$ be the eligible targets in the current group and let $q(j,c)$ be the \ndcg{} contribution of target $j$ when using the representation computed at request $c$. The training label is
+\begin{equation}
+ g(r,c)=\sum_{j\in Y_r}\bigl[q(j,r)-q(j,c)\bigr].
+ \label{eq:gain}
+\end{equation}
+The sum is zero for a request without a target. A negative value is possible because an earlier ranking may place the observed item higher. The label is available during fitting only. The controller never observes the current target or computes a fresh ranking to decide whether to refresh.
+
+Different simple schedules often reach the same cached state. For each request, the training set retained each distinct stale state reached by the simple policies once. If a request supplied $b_r$ such states, each pair received weight $1/b_r$ in the squared error objective. Thus a request with many possible cache ages did not dominate training. A request without an alternative stale state supplied no example.
+
+Six inputs summarize the decision context. They are the unencoded event count, elapsed cache time in seconds, listen counts over the previous hour and day, time since the last listen in seconds, and total history length. Each is transformed by $x\mapsto\log(1+x)$. Two additional inputs multiply the transformed daily count by the transformed event count and elapsed cache time, respectively. All inputs are available before the current group becomes visible.
+
+The controller standardized these eight features using weighted training statistics. It used two hidden layers of 32 rectified linear units each and a scalar output. A prediction strictly above the chosen threshold triggered a refresh. Otherwise the cached representation remained in place, affecting the next decision. Because this action changes subsequent inputs, the final policy was evaluated by replaying the complete sequence of its decisions.
+
+\subsection{Choosing Thresholds and Comparators}
+\label{sec:selection}
+
+The 14 days of CT comprised eight days for fitting, two for early stopping and four for selecting a threshold. Candidate thresholds were weighted quantiles of fitted predictions. For each candidate, replay began at the start of CT and only the last four days counted toward the selection scores. The estimated time budget was a fraction of the time for refreshing on every request under the vector cache design. The three fractions were 60\%, 75\% and 90\%.
+
+Among feasible controller thresholds, the selection maximized \ndcg{}, breaking ties by \recall{} and then by lower cost. The simple comparator maximized the same criterion subject to an estimated cost no greater than that of the selected controller. Each choice was then evaluated without further tuning on PV. A secondary reference interpolated between two simple policies by assigning each user to one of them with a fixed probability. This calculation gives an expected quality and cost. It does not measure the extra variability or assignment cost of an implemented randomized policy.
+
+The independent comparison of simple rules used the full 14 days of CT to maximize \ndcg{} within each budget. The controller comparison instead used the final four days of CT for \emph{both} members of each pair and imposed the tighter controller cost ceiling on the simple rule. These procedures can select different schedules at the same nominal budget.
+
+Two controller settings were feasible for \ceMain{}. The lower budget paired a controller at the 75th percentile of fitted predictions with the ten-event rule. The higher budget paired a controller at the 25th percentile with $\mathrm{OR}(2,5\,\mathrm{min})$. These pairs were fixed for the final cohort. A percentile describes the threshold distribution at fitting time. It does not specify the proportion of requests that will trigger a refresh on another user stream.
+
+\section{Quality, Cost and Uncertainty}
+\label{sec:measurements}
+
+\subsection{Ranking Metrics and Paired Intervals}
+\label{sec:paired-inference}
+
+The primary outcome is normalized discounted cumulative gain at rank ten (\ndcg{}) \cite{Jarvelin2002}. The secondary outcome is recall at rank 100 (\recall{}). For one eligible track with full-catalog rank $r_j$, the ideal discounted gain is one. The two contributions simplify to
+\begin{equation}
+  q_j=\frac{\mathbf{1}\{r_j\leq 10\}}{\log_2(1+r_j)},
+  \qquad h_j=\mathbf{1}\{r_j\leq 100\}.
+  \label{eq:metrics}
+\end{equation}
+Both outcomes are averages over targets. In particular, \recall{} is the fraction of eligible plays for which the track appears in the first 100 positions of the full ranking. The list length is an output cutoff. Candidate evaluation covers the entire catalog \cite{P060_OnSampledMetrics}.
+
+Repeated events from the same user are dependent. The uncertainty calculation resampled users with replacement and retained all their targets together \cite{Field2007}. For a paired difference $\delta_j$, let $S_u$ be its sum over user $u$ and $N_u$ that user's target count. If $b_u$ is the number of times the user appears in a resample, the replicate is
+\begin{equation}
+  \widehat{\Delta}^{\,*}=\frac{\sum_u b_u S_u}{\sum_u b_u N_u}.
+  \label{eq:cluster-bootstrap}
+\end{equation}
+This ratio preserves the event weighting of the original estimate. Each of the 2\,000 replicates drew as many users as there were users with eligible targets. The same draw applied to both sides of each contrast.
+
+The final protocol specified two primary controller-minus-simple differences in \ndcg{}. A Bonferroni adjustment for these two comparisons gave a two-sided 97.5\% percentile interval for each. All other reported intervals are pointwise 95\% intervals. They condition on the trained weights and exclude measurement noise in computation time. The protocol specified no margin for claiming equivalence or non-inferiority.
+
+\subsection{What the Service Computes}
+\label{sec:serving-costs}
+
+With a vector cache, the service retrieves the user vector on a hit and still scores the catalog. With a list cache, it stores the same vector and the ordered top 100 track identifiers. A hit can return the stored list when the item table, candidate set, scoring function and user vector have all stayed fixed. A changing recent branch invalidates this argument. The final policy comparison uses the single \ceMain{} encoder, for which both cache designs produce the same ranking from a given score tensor.
+
+Mean processing time is the total measured service time divided by the number of requests. The numerator includes initialization, policy decisions, feature computation for the controller, cache operations, any required encoding, scoring, top-100 selection and transfer of the result to the CPU. Input windows are already in memory. The measurement excludes network transport, persistent storage, response serialization, training and any fresh predictions calculated solely to measure a counterfactual loss.
+
+Development selection used timings of complete hit and refresh paths weighted by their observed frequencies. The final comparison measured mixed workloads directly, as detailed in Section~\ref{sec:timing-results}. A policy is on the observed quality--cost frontier if no other measured policy has at least as high a quality and at most as much cost, with a strict advantage in at least one dimension. The frontier on the final cohort is descriptive. All primary choices came from CT.
+
+\section{Checking Reuse of Attention States}
+\label{sec:kv-protocol}
+
+The reference computation rebuilds the current window, assigns its learned positions, applies the causal mask and evaluates every encoder layer. A sequence of $n$ tokens occupies positions $50-n$ through 49. The reuse prototype instead saves the projected keys and values at each layer and computes the next token against the retained projections.
+
+The numerical check compared the final user vector from these two procedures with fixed weights and dropout disabled. A component $x$ passed against reference value $y$ if
+\begin{equation}
+  |x-y|\leq 10^{-5}+10^{-5}|y|.
+  \label{eq:kv-tolerance}
+\end{equation}
+All components had to pass. The experiment separated the effect of changing position indices from that of evicting an earlier token. A fixed-position append without eviction served as a positive control. A one-layer comparison after eviction tested whether earlier layers could carry information from the removed token into later projections.
+
+The purpose of this check was to establish when a cheaper update could be substituted for full recomputation. An update that failed~\eqref{eq:kv-tolerance} was excluded from the cost comparison. The policy experiments always rebuilt the current window on refresh.

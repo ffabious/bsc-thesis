@@ -1,5 +1,16 @@
 % !TEX root = ../thesis.tex
+% Maintained in LaTeX.
 \chapter{Conclusion}
 \label{chap:conclusion}
 
-\ldots
+This thesis has examined how often a sequential music recommender needs to recompute a user representation as new listens arrive. The study separated the effect of missing observations from the cost of a schedule that decides when to incorporate them. It also distinguished the work required to reuse a user vector from the work required to return an unchanged recommendation list.
+
+In the 256-user pilot, withholding one day of history reduced \ndcg{} by 51.5\% for the long encoder alone and by 29.6\% when a second encoder always processed the latest two listens. The mixture lost less quality even after accounting for its higher fresh score. At that delay, however, the short branch alone achieved better top-ten ranking, while the mixture retrieved more targets in the top 100. The usefulness of a stale representation therefore depends in part on the intended depth of the ranking.
+
+On the separate cohort of listeners, refreshing after two new events or five minutes retained 99.4\% of the fresh \ndcg{} point estimate. It required 59.7\% of fresh processing time when the service could reuse the final list and 87.2\% when it rescored the catalog. Recall declined under both designs. These findings make the rule a useful reference for evaluating more complex policies under an explicit cost and quality requirement.
+
+The learned controller showed no consistent advantage over the two simple comparators chosen before final evaluation. At the higher budget its \ndcg{} was lower, and at both budgets it retrieved fewer targets in the top 100. The numerical study also found that direct reuse of attention states changed the output of the rolling-window encoder. Only the controlled append operation with stable positions and preserved context supported reuse across both layers without rebuilding.
+
+The main empirical contribution is a paired evaluation of representation freshness and refresh decisions that accounts for what the service actually returns. The results apply to the observed histories, frozen catalogs and local execution conditions. They establish neither an optimal schedule for all workloads nor an online gain in user satisfaction.
+
+Two extensions follow directly from the results. A model trained with deliberately delayed long histories could learn when to rely on recent activity. Its evaluation should compare it with the recent branch alone at the same ranking depth and include the cost of both scoring paths. A second study could introduce changes in item availability between requests and measure how often they invalidate a saved list. Both extensions require new evaluation data, with acceptable quality losses and resource limits specified before the outcomes are examined.

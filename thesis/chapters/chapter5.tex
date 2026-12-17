@@ -1,5 +1,75 @@
 % !TEX root = ../thesis.tex
-\chapter{Evaluation and Discussion}
+% Maintained in LaTeX.
+\chapter{Analysis and Discussion}
 \label{chap:eval}
 
-\ldots
+The two most consequential choices in these experiments concern what changes between requests. A fresh short-history encoder changes the ranking even when the long representation stays fixed. A single cached vector with a fixed item table, by contrast, gives the same ranking until the next refresh. The former design can recover some of the information missing from a stale vector. The latter can avoid scoring the catalog on a cache hit. Evaluating either design requires considering both effects.
+
+\section{What Makes an Old Representation Costly?}
+\label{sec:discussion-age}
+
+\subsection{Elapsed Time and Missing Observations}
+
+The model receives ordered identifiers and learned positions. It has no clock input. A user who returns after a long pause may therefore receive exactly the same scores from a fresh and a cached vector. An active listener can change every input token in a much shorter period. This explains why elapsed time alone is an incomplete description of staleness in RQ1.
+
+At a one-day lag, every target in the highest activity stratum has at least 50 new listens. The latest 50 event occurrences then lie entirely after the cutoff, although the track identities can repeat. The long-only model loses about two thirds of its fresh \ndcg{} in this stratum. At a five-minute lag, many targets in the full sample have no new events. The activity comparison in Table~\ref{tab:activity} is consistent with the importance of displaced observations. It leaves open how much of the remaining variation comes from repeated tracks, changes of listening intent or differences between listeners.
+
+The two measures of age also serve different experimental purposes. A one-day cutoff applied to every prediction removes the entire preceding day of activity. A one-day refresh schedule can serve a new vector on the first request after a long pause. Many of its predictions therefore use much shorter delays. The pilot and final cohort additionally differ in users, models and catalogs. Their percentage losses cannot be compared as estimates of the same effect.
+
+\subsection{When the Short Branch Helps}
+
+The fixed-weight experiment separates two effects that coincide in a comparison of raw scores. A fresh short branch raises the starting accuracy of the mixture, and the mixture subsequently loses less accuracy as the long branch ages. The positive differences in Table~\ref{tab:mitigation} persist after subtracting the first effect. Thus the improvement in the stale condition cannot be explained entirely by a better fresh model.
+
+The comparison against the short model alone puts a limit on this interpretation. With a one-day delay, adding the old long branch increases the chance that the observed track appears among 100 results but reduces the discounted reward within the first ten positions. Both outcomes are possible if a broader representation retrieves additional tracks while giving some immediate choices less prominence. The aggregate metrics cannot distinguish that mechanism from other changes in the rankings. An application displaying ten tracks and a system passing 100 candidates to a downstream ranker may consequently favor different mixtures.
+
+The closest advertising study combines asynchronous history encoding with a current suffix and request context. It also exposes the model to delayed histories during training \cite{P035_LongHistoryUserTransformers}. The music pilot combines independently trained scores with a weight chosen when both branches are fresh. Its remaining loss suggests that fixing a weight for every age deserves further examination. The advertising result measures a change in normalized log-loss gain, so its reported magnitude has no direct conversion into a change in \ndcg{}.
+
+PinnerFormer \cite{P031_PinnerFormer} likewise finds that the training target affects tolerance to delayed inference. The repeated student experiments here keep the prediction horizon fixed. They change the distribution supplied as a training signal and improve recall at many ages, yet they do not consistently reduce the loss from a stale input. Changing how the model learns the next track and changing the period over which it predicts engagement are distinct interventions.
+
+\section{Which Refresh Rules Earn Their Cost?}
+\label{sec:discussion-rules}
+
+For RQ2, the choice of a simple rule depends on the work required on a hit. With a cached vector, even the initial-only policy consumes roughly two thirds of the time for always refreshing in the final cohort. The service still scores 244\,194 tracks and returns the first 100. A target budget below this measured cost leaves little scope for improvement by changing the schedule alone.
+
+With a cached ranking, the same initial-only policy spends most of its time on the small fraction of requests that initialize the cache. Its extremely low cost comes with a loss of more than half of fresh \ndcg{}. The three-event rule occupies a different part of the frontier. It retains 92.5\% of fresh \ndcg{} at 36.4\% of fresh list cost. Moving to the two-event or five-minute rule raises these proportions to 99.4\% and 59.7\%, respectively. Neither conclusion extends automatically to a service that updates track availability or applies new filters on each request.
+
+The two-event or five-minute rule illustrates why a single retention percentage is insufficient. It avoids 23\,494 of the 58\,383 encoder calls made by the fresh reference. It also retrieves 4\,967 eligible plays in the first 100 positions compared with 5\,065 for the reference, a net difference of 98. The paired \ndcg{} interval allows both a small loss and a small gain. Without a prespecified acceptable loss, it provides no basis for declaring the two rankings equivalent. The narrower conclusion is that this rule is a plausible choice when processing time matters and the application can tolerate the observed recall trade-off.
+
+The implementation also changes the relevant memory budget. Keeping a list in addition to the vector requires 800 extra bytes per cached user before metadata. Reusing the ranking is attractive when the catalog and scoring context stay fixed long enough to make hits common. A changing context, such as the fresh short branch in~\eqref{eq:mix}, requires a new score calculation. Such systems would need their own measurements of the cost and validity of any partial cache.
+
+\section{Prediction Error and Policy Quality}
+\label{sec:discussion-controller}
+
+RQ3 concerns the value of assigning refreshes to particular requests. A controller can approximate the average benefit of refreshing while still choosing poor moments to spend a limited budget. In the \ceMain{} training data, nearly 95\% of weighted pairs have zero immediate gain. This happens for requests without an eligible play, for rankings that both miss the top ten, and for rankings that give the observed item the same discounted contribution. A small reduction in average squared error can have little influence on which decisions cross the selected threshold.
+
+The label in~\eqref{eq:gain} also evaluates a single decision at a state generated by simple rules. A refresh changes the next state visited by the learned policy. The value of that new state depends on when the user returns and what happens before the following refresh. The five-request label includes some future outcomes, but it assumes that both candidate states remain fixed. Its higher share of nonzero labels does not ensure better decisions when subsequent refreshes are allowed.
+
+A third issue is the strength of the reference policy. When a discrete grid has gaps, a learned rule can fall between two schedules in both quality and cost. Comparing it only with the cheaper schedule can attribute the value of additional computation to better timing. The expected mixtures reduce this ambiguity. They place a reference at the controller's estimated CT cost and retain the same probabilities for later evaluation. They still rely on a stable cost model and omit the extra variation of an actual assignment of users to schedules.
+
+The strongest evidence comes from the fixed comparisons on new listeners. At the higher budget, the simple rule has higher \ndcg{} and \recall{} at very similar measured list cost. At the lower budget, the controller saves some list time and loses recall, while the \ndcg{} interval spans zero. The data support no consistent advantage for this predictor. They leave room for another controller with different information, a different objective or a substantially cheaper decision path.
+
+\section{When Can Attention States Be Reused?}
+\label{sec:discussion-kv}
+
+Causality restricts which tokens an attention layer can read. Exact reuse additionally requires that the inputs used to produce the retained projections stay valid. For RQ4, two small examples clarify the failures in Table~\ref{tab:kv}.
+
+First, a four-token suffix occupies positions 46 through 49 in the trained encoder. After a fifth token arrives, the first four occupy positions 45 through 48. Each retained item is now added to a different position embedding before the first attention block. A cache of the earlier projections represents a different input, even though no future token can be attended to.
+
+Second, consider fixed positions and a prefix $(A,B,C)$. At the first layer, the projected key of $B$ depends on its item and position. At the next layer, its input can already contain information from $A$. Removing the cached entries for $A$ leaves this dependency inside the retained entry for $B$. Recomputing the shorter history $(B,C)$ removes it. This accounts for the difference between the one-layer and two-layer eviction controls.
+
+Sharing an unchanged prefix across candidates, as in M-FALCON \cite{P037_HSTUMFALCON}, avoids these particular changes to prefix inputs. The positive append-only control also preserves the entire dependency structure. Neither case establishes savings for a right-aligned rolling window. For the present encoder, rebuilding at the selected refresh points preserves the reference semantics and avoids allocating intermediate per-user state between refreshes.
+
+\section{Scope and Threats to Validity}
+\label{sec:limitations}
+
+\paragraph*{Population and exposure.}
+The final listeners have training histories, and the item vocabulary covers 90.75\% of the positive plays with history in the filtered test stream. Accuracy is conditional on that coverage. Filtering the source catalog by the availability of audio embeddings also removes some plays before histories are formed. The results need not transfer to brand-new listeners, newly released tracks or an unrestricted catalog.
+
+\paragraph*{Dependence and model selection.}
+Users in the final group have no overlap with the development samples, but they share items and calendar periods. The bootstrap retains dependence among one user's observations and leaves cross-user dependence from common music trends unresolved. It also holds model weights fixed. The two pilot seeds give a limited check on training variability. The pilot results, including the fixed-weight analysis, use a validation period examined in several previous experiments and remain exploratory.
+
+\paragraph*{Logged outcomes.}
+Each policy observes the same historical stream. Changing the returned ranking in a live system can change the user's next play and hence every later cache state. The offline experiment cannot estimate that feedback, distinguish all exposure effects from preferences, or establish a change in listener satisfaction. Timestamp grouping protects against within-group leakage but leaves the ordering of earlier tied events uncertain.
+
+\paragraph*{Measurement environment.}
+The timings describe serial, single-request execution on one machine with inputs already prepared. The benchmark reconstructs hit and refresh cases in memory. It does not simulate contention for cache capacity, network round trips, production batching or concurrent updates. Its mean processing times provide no estimate of a tail-latency guarantee. The observed frontier consequently describes this workload and hardware, and very small cost differences require caution.

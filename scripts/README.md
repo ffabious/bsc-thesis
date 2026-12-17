@@ -4,8 +4,9 @@
 
 | Путь | Назначение |
 | --- | --- |
-| `build-thesis.sh` | Сборка диплома через `latexmk`, pdfLaTeX и Biber; результат — `build/latex/thesis.pdf`. С флагом `--sync` предварительно подтягивает актуальные черновики и ссылки из `Marginalia` |
-| `sync_marginalia.mjs` | Синхронизация черновиков глав (`kind=draft`) и новых библиографических ключей из SQLite БД `Marginalia` в `thesis/chapters/*.tex` и `thesis/ref.bib` по `configs/thesis/marginalia-sync.json` (поддерживает `--check`, `--dry-run`, `--push-refs`) |
+| `build-thesis.sh` | Сборка диплома через `latexmk`, pdfLaTeX и Biber; результат — `build/latex/thesis.pdf`. С флагом `--sync` предварительно экспортирует черновики и ссылки из Marginalia |
+| `sync_marginalia.mjs` | Импорт черновиков и ссылок из Marginalia. Для глав с пометкой `% Maintained in LaTeX.` экспортирует отдельную копию в `build/marginalia/chapters/`. [Правила и команды](../thesis/README.md#marginalia) |
+| `plot_thesis_results.py` | Векторные графики для глав диплома из опубликованных JSON и CSV. Чтение событий и обучение не требуются |
 | `prepare_yambda.py` | Проверенная загрузка Yambda-50M, аудит, глобальный chronological split и train-only словари; результаты только в локальном `data/` |
 | `prepare_audio_embeddings.py` | Загрузка закреплённых готовых аудиовекторов с SHA-256, индекс покрытия и строгие локальные таблицы без fallback; `prepare_yambda.py --audio-items` пересобирает все части |
 | `check_yambda.py` | Независимая проверка выгруженных Parquet: SHA-256, порядок, пересечение split, строгая прошлая история и соответствие словарю |
