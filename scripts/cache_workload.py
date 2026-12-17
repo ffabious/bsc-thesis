@@ -165,12 +165,14 @@ class Workload:
         for case in cases:
             name = case["name"]
             sample = stratified_sample(pool, case["flags"], total, seed)
-            run = self.operation(case, sample)
+            # A refresh writes the sampled list. Warm-up must not give a later
+            # decision the freshly computed result for that same request.
+            prime = self.operation(case, np.resize(sample, warmup))
             for i in range(warmup):
-                ids = run(i % total)
+                ids = prime(i)
                 if len(np.unique(ids)) != 100 or np.any(ids < 0):
                     raise ValueError("Expected 100 distinct known recommendations")
-            functions[name] = run
+            functions[name] = self.operation(case, sample)
             report[name] = {"sample_requests": total, "unique_requests": len(np.unique(sample)),
                             "sample_refreshes": int(case["flags"][sample].sum()),
                             "sample_sha256": hashlib.sha256(sample.astype("<i8").tobytes()).hexdigest(),

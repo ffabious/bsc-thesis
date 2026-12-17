@@ -68,6 +68,16 @@ class CacheWorkloadTest(unittest.TestCase):
         self.assertEqual(budgets[3]["selection"]["candidate"], "informed/q050")
         self.assertGreater(budgets[3]["selection"]["mixture"]["ct_ndcg"], .5)
 
+    def test_warmup_never_leaves_a_fresh_list_in_a_timed_slot(self):
+        case = dict(self.cases[0], name="informed/mock", kind="informed", threshold=.5)
+        self.work.controllers["informed"] = lambda row: float(row[0] == 0)
+        self.work.features["informed"].row = lambda i, c, cache: cache
+        self.work.fresh = lambda i: np.arange(10, 110, dtype=np.int32)
+        # All samples refer to the same event. Each decision must see the
+        # original ranking beginning with index 0, even when warmup > steps.
+        result = self.work.measure([case], np.array([2]), blocks=2, steps=4, warmup=16)
+        self.assertEqual(result["informed/mock"]["sample_refreshes"], 8)
+
 
 if __name__ == "__main__":
     unittest.main()

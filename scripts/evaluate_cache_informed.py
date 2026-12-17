@@ -119,9 +119,9 @@ def selected_names(selection):
 
 
 class Paired:
-    def __init__(self, users):
+    def __init__(self, users, repeats=2000, seed=42):
         ids, self.index = np.unique(users, return_inverse=True)
-        self.draws = np.random.default_rng(42).integers(0, len(ids), (2000, len(ids)))
+        self.draws = np.random.default_rng(seed).integers(0, len(ids), (repeats, len(ids)))
         self.weights = np.array([np.bincount(d, minlength=len(ids)) for d in self.draws])
         self.counts = np.bincount(self.index)
         self.denom = self.weights @ self.counts
