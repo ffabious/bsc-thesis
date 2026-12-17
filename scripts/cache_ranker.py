@@ -54,7 +54,7 @@ def load_development(inputs, *, include_grid=False):
     policies = read(folder / "results.json")["policies"]
     index, = [j for j, p in enumerate(policies) if p["name"] == "events_10"]
     with np.load(folder / "replay.npz") as raw:
-        stream = {k: raw[k] for k in ("users", "queries", "timestamp", "history", "last_input_timestamp",
+        stream = {k: raw[k] for k in ("users", "queries", "timestamp", "history", "last_input_timestamp", "group_size",
                                       "split_idx", "targets", "target_request", "target_event_ids")}
         refs, refresh, ranks = raw["refs"], raw["refresh"], raw["ranks"]
         if include_grid:
