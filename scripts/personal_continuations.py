@@ -86,15 +86,22 @@ def prepare(data, proof, stream):
     for rel in paths:
         if checksum(data / rel) != proof["used_data_files_sha256"][rel]:
             raise ValueError(f"{rel} changed")
+    return prepare_period(data, paths, stream, PV_START, start)
+
+
+def prepare_period(data, paths, stream, boundary, start, *, singleton_check=True):
+    """Construct memory from earlier splits and align the current observations separately."""
+    if len(paths) < 2 or stream["timestamp"].min() < boundary:
+        raise ValueError("A prior period and a later evaluation stream are required")
     active = np.unique(stream["users"]).astype(np.int64)
     with duckdb.connect(config={"threads": 4, "memory_limit": "3GB"}) as db:
-        db.read_parquet([str(data / name) for name in paths[:3]]).create_view("prior")
+        db.read_parquet([str(data / name) for name in paths[:-1]]).create_view("prior")
         db.execute("""
             CREATE TEMP TABLE groups_before AS
             SELECT user_idx, timestamp, arg_max(item_idx, event_id) AS item, count(*) AS size
             FROM prior WHERE timestamp < ? AND user_idx IN (SELECT unnest(?))
             GROUP BY user_idx, timestamp
-        """, [PV_START, active.tolist()])
+        """, [boundary, active.tolist()])
         latest = db.sql("""
             SELECT user_idx, arg_max(item, timestamp), arg_max(size, timestamp), max(timestamp)
             FROM groups_before GROUP BY user_idx
@@ -107,7 +114,8 @@ def prepare(data, proof, stream):
             FROM groups_before WINDOW w AS (PARTITION BY user_idx ORDER BY timestamp)
         """)
         seeds = {}
-        for single_only, limit in ((False, 512), (True, 128)):
+        capacities = [(False, 512), (True, 128)] if singleton_check else [(False, 512)]
+        for single_only, limit in capacities:
             rows = db.execute("""
                 WITH latest AS (
                     SELECT user_idx, timestamp, x, y FROM transitions
@@ -127,7 +135,7 @@ def prepare(data, proof, stream):
         targets = db.execute("""
             SELECT user_idx, timestamp, arg_max(item_idx, event_id) AS item, count(*) AS size
             FROM read_parquet(?) GROUP BY user_idx, timestamp ORDER BY timestamp, user_idx
-        """, [str(data / paths[3])]).fetchnumpy()
+        """, [str(data / paths[-1])]).fetchnumpy()
     order = np.lexsort((stream["users"], stream["timestamp"]))
     for col, field in (("user_idx", "users"), ("timestamp", "timestamp"), ("size", "group_size")):
         np.testing.assert_array_equal(targets[col], stream[field][order])

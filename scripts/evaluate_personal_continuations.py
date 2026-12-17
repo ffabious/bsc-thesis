@@ -37,7 +37,7 @@ def correct(state, i, stream, observed, base, *, promote=True, tail=16):
     return result
 
 
-def direct(stream, prefix, lookup, seeds, observed, names, original):
+def direct(stream, prefix, lookup, seeds, observed, names, original, capacities=(0, 128)):
     """Time the real, isolated states before consuming any validation labels."""
     models, thresholds, _ = controllers_for("history")
     ranker = HistoryRanker(lookup, frozen_rankers()["history"])
@@ -48,15 +48,20 @@ def direct(stream, prefix, lookup, seeds, observed, names, original):
     def new_service(name):
         return Service(name, stream, fresh, prefix, lookup, models, thresholds)
 
-    keys = [name + tag for name in names for tag in ("", "+memory")]
+    tags = {0: "", 128: "+memory", 512: "+memory512"}
+    variants = {name + tags[cap]: cap for name in names for cap in capacities}
+    keys = list(variants)
     n = len(observed)
-    for name in names:
-        warm, profile = new_service(name), initialize(seeds)
+    for key, cap in variants.items():
+        warm = new_service(key.split("+")[0])
+        profile = initialize(seeds, cap) if cap else None
         for i in range(64):
-            correct(profile, i, stream, observed, warm.serve(i)[0])
+            base, _ = warm.serve(i)
+            if profile is not None:
+                correct(profile, i, stream, observed, base)
     services = {key: new_service(key.split("+")[0]) for key in keys}
-    profiles = {key: initialize(seeds) for key in keys if "+" in key}
-    before = footprint(next(iter(profiles.values())))
+    profiles = {key: initialize(seeds, cap) for key, cap in variants.items() if cap}
+    before = {cap: footprint(profiles[names[0] + tags[cap]]) for cap in capacities if cap}
     duration = {key: np.empty(n, dtype=np.int64) for key in keys}
     flags = {key: np.empty(n, dtype=bool) for key in keys}
     rows = {key: np.empty((n, 100), dtype=np.int32) for key in keys}
@@ -79,7 +84,9 @@ def direct(stream, prefix, lookup, seeds, observed, names, original):
         name = key.split("+")[0]
         np.testing.assert_array_equal(flags[key], original[name + "/flags"])
         stats[key] = timings(duration[key], flags[key])
-    after = footprint(next(iter(profiles.values())))
+    after = {cap: footprint(profiles[names[0] + tags[cap]]) for cap in capacities if cap}
+    if capacities == (0, 128):
+        before, after = before[128], after[128]
     return rows, duration, {"timings": stats, "memory_initial": before, "memory_final": after}
 
 
