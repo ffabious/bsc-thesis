@@ -1,4 +1,5 @@
 import sys
+import subprocess
 import tempfile
 import unittest
 
@@ -13,6 +14,12 @@ from evaluate_cache_informed import Paired
 
 
 class IndependentListenerTest(unittest.TestCase):
+    def test_evaluation_command_parses_without_reading_data(self):
+        script = Path(__file__).resolve().parents[1] / "scripts/evaluate_independent_listeners.py"
+        result = subprocess.run([sys.executable, str(script), "--help"], capture_output=True,
+                                text=True, check=True)
+        self.assertIn("--inputs", result.stdout)
+
     def test_only_eligible_prior_users_affect_selection(self):
         pool = [(uid, 10 + uid) for uid in range(24)]
         exclusions = {11, 12, 13, 14}

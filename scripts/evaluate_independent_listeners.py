@@ -24,7 +24,7 @@ from list_cache import list_ranks
 from replay_encoder_pairs import terms
 from replay_sasrec import encode_queries, quality
 from replay_sasrec_policies import request_stream
-from run_sasrec import memory, state_digest, write
+from run_sasrec import ROOT, memory, state_digest, write
 
 
 def event_data(folder, protocol, commit):
