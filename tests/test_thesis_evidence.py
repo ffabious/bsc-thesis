@@ -107,6 +107,14 @@ class ThesisEvidenceTest(unittest.TestCase):
                              decimal(row["cost"]["estimated_ms_per_request"], 4)])
         self.check_rows("list-controllers", rows, start=2)
 
+    def test_candidate_contributions_are_added_before_rounding(self):
+        trial = record("cache-ranker-comparison/results")["splits"]["policy_valid"]
+        groups = trial["coverage_decomposition"]
+        offset = sum(groups[k]["ndcg@10"]["contribution"] for k in ("both", "cache_only"))
+        net = offset + groups["history_only"]["ndcg@10"]["contribution"]
+        self.assertAlmostEqual(net, trial["primary_cache_minus_history"]["ndcg@10"]["difference"])
+        self.assertIn(f"offset {decimal(offset)} of this gain", self.text)
+
     def test_reuse(self):
         cases = record("kv-reuse-feasibility/results")["cases"]
         expected = []

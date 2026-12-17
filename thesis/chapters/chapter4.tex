@@ -320,7 +320,7 @@ For the larger sample, PV contained 113\,258 requests by 824 listeners and 88\,4
 
 The small neural rerankers had 321 parameters each. They used AdamW with learning rate 0.003, weight decay 0.0001 and batches of 512. Of the 106\,955 targets in the first eight days of CT, the expanded encoder list contained 29\,193 and the history ranker's candidate set contained 33\,803. A further 23\,900 targets determined checkpoint selection over the following two days. The two networks reached their best \ndcg{} at epochs 19 and 20, respectively.
 
-On PV, learned reranking of the expanded list yielded 0.097549 \ndcg{} and 0.232355 \recall{}. The history ranker reached 0.128241 and 0.291332. The difference was largely attributable to retrieval. Among targets available only to the history ranker, 10\,642 added 0.035621 to its overall \ndcg{} advantage. Targets available to both rankers or only to the encoder-based system together offset 0.004928 of this gain.
+On PV, learned reranking of the expanded list yielded 0.097549 \ndcg{} and 0.232355 \recall{}. The history ranker reached 0.128241 and 0.291332. The difference was largely attributable to retrieval. Among targets available only to the history ranker, 10\,642 added 0.035621 to its overall \ndcg{} advantage. Targets available to both rankers or only to the encoder-based system together offset 0.004929 of this gain.
 
 \subsection{Fitting the Extended Controller}
 \label{sec:extended-controller}
