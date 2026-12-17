@@ -1,0 +1,29 @@
+% Standalone copies of the abstracts included in the thesis.
+\documentclass[oneside,final,14pt,a4paper]{extreport}
+\usepackage{tempora}
+\usepackage[T2A,T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[russian,english]{babel}
+\usepackage[left=2.5cm,right=2.2cm,top=2.5cm,bottom=2.5cm]{geometry}
+\usepackage{setspace}
+\usepackage{microtype}
+\usepackage[unicode,hidelinks]{hyperref}
+\input{metadata}
+\hypersetup{pdftitle={\thesisTitle{} (Abstracts)},pdfauthor={\thesisAuthor}}
+\pagestyle{empty}
+\setlength{\parindent}{1.25cm}
+\newcommand{\abstractheading}[2]{%
+  \begin{center}
+    \iflanguage{russian}
+      {{\large\bfseries \thesisTitleRu\par}\medskip Кирилл Грешнов\par Университет Иннополис}
+      {{\large\bfseries \thesisTitle\par}\medskip \thesisAuthor\par Innopolis University}
+    \bigskip
+    \par{\large\bfseries #1}
+  \end{center}
+  \smallskip
+}
+\begin{document}
+\input{chapters/abstract}
+\clearpage
+\input{chapters/abstract-ru}
+\end{document}

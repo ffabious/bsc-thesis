@@ -77,6 +77,8 @@ The input and output share the item table. Padding and the unknown token have no
 
 The experiments use three names to distinguish models with the same hidden dimension. \ceLong{} and \ceRecent{} are the 50-event and two-event cross-entropy models trained on the 256-user sample. \ceMain{} is the 50-event model trained on the 1\,000-user sample. A separate set of distilled encoders provides a check on sensitivity to training choices in the smaller sample.
 
+The larger sample also supports two inexpensive reference rankings. The popularity baseline orders tracks by the number of positive training plays. A second rule moves the most recent track to the first position and leaves all remaining tracks in popularity order. The latter measures how much a system can gain by predicting immediate repetition. The neural controls use the same catalog and training prefixes. One uses binary cross-entropy averaged over a positive and 16 uniformly sampled negatives per example, and the other uses~\eqref{eq:ce}. The checkpoint comparison is confined to model validation.
+
 \subsection{Keeping the Short Branch Fresh}
 \label{sec:fixed-mixture}
 
@@ -119,7 +121,14 @@ Each policy starts a period with an empty cache and a populated listening histor
 
 A time rule refreshes when $t-c\geq T$. An event rule refreshes when $n(t)-n(c)\geq K$. The combined rule, denoted by $\mathrm{OR}(K,T)$, refreshes when either condition holds. The other two policies refresh on every request or retain the initial representation throughout the period. Together with the threshold choices in Appendix~\ref{app:reproduction}, these definitions give 106 simple policies.
 
-Consider a cache refreshed at minute zero, with subsequent requests at minutes two, four and eight. A five-minute rule reuses the initial cache at minutes two and four and refreshes at minute eight. The new representation then includes the groups at minutes two and four. A fixed five-minute lag at minute eight would exclude every event from minute three onward, including the group at minute four. The distinction matters because a schedule incurs work only when a request triggers a refresh.
+Fig.~\ref{fig:history-cutoff} illustrates the distinction. A listener with an existing history plays tracks $A$, $B$ and $C$ at minutes zero, two and four. The next request arrives at minute eight. The five-minute rule refreshes at minutes zero and eight, so the new representation includes all three plays. A fixed five-minute lag at minute eight excludes everything from minute three onward. It therefore hides $C$, even though a refresh schedule with the same numerical threshold includes it.
+
+\begin{figure}[!htb]
+\centering
+\input{figs/history-cutoff}
+\caption[Fixed Lag and On-Request Refresh]{History available at minute eight under two five-minute conditions. Filled circles denote visible plays, outlined circles denote withheld plays, and $D$ is the current target. Earlier history is common to both conditions.}
+\label{fig:history-cutoff}
+\end{figure}
 
 \subsection{Learning the Benefit of a Refresh}
 \label{sec:controller-design}

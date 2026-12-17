@@ -917,5 +917,43 @@
         }
       }
     }
-  ]
+  ],
+  "one_day": {
+    "bands": [
+      "1-10",
+      "11-100",
+      ">100"
+    ],
+    "recent_rows_by_mixture_columns": [
+      [
+        1186,
+        592,
+        187
+      ],
+      [
+        340,
+        1252,
+        688
+      ],
+      [
+        267,
+        1582,
+        17300
+      ]
+    ],
+    "ndcg_by_fresh_history": {
+      "last": {
+        "targets": 415,
+        "contribution_to_loss_reduction": 0.0012076070754000003
+      },
+      "other_in_window": {
+        "targets": 4124,
+        "contribution_to_loss_reduction": 0.0020493200152113915
+      },
+      "outside_window": {
+        "targets": 18855,
+        "contribution_to_loss_reduction": 0.006445267368735711
+      }
+    }
+  }
 }

@@ -12,6 +12,16 @@ The output is `build/latex/thesis.pdf`. Page numbers, cross-references, the cont
 
 The [figure script](../scripts/plot_thesis_results.py) regenerates the data plots from the committed [fixed-lag estimates](../reports/experiments/hybrid-staleness/results.json) and [final policy results](../reports/experiments/final-user-holdout/). To regenerate them after a change to the underlying aggregates, use the Python environment from `requirements-replay.txt` and run `.venv/bin/python scripts/plot_thesis_results.py` before rebuilding the manuscript.
 
+## Abstracts and extended annotation
+
+To produce a separate two-page PDF with the same English and Russian text, run the following command from the repository root.
+
+```sh
+bash scripts/build-thesis.sh thesis/abstracts.tex
+```
+
+Both documents read the shared [metadata](metadata.tex) and [English](chapters/abstract.tex) and [Russian](chapters/abstract-ru.tex) abstracts. The standalone output is `build/latex/abstracts.pdf`. The [extended Russian annotation](../docs/annotation/annotation-ru.docx) is a separate editable Word document. It follows the 10–15 page requirement in Section 4.1 of the [university guidelines](../docs/guidelines/thesis-guidelines.pdf). When changing experimental results, update the corresponding Word tables as well.
+
 ## Title page
 
 The default [cover](title-draft.tex) identifies the document as a review draft. Before submission, fill in the university's [official bachelor's title form](https://tfs.university.innopolis.ru/tfs/Edu/_git/doe-docs?path=%2Fthesis_title_template&version=GBmaster&_a=contents) with the approved titles, names and year. Export it to `thesis/title.pdf`. When this file exists the build uses it automatically. The original template instructions are preserved in [title-instructions.pdf](title-instructions.pdf).

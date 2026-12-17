@@ -35,6 +35,31 @@ Model & Input listens & Parameters & Best epoch & Epochs run \\
 
 The two pilot models had the same parameter count because the short encoder retained the item table and the 50 learned positions while exposing only two tokens. In \ceMain{}, all but 53\,760 parameters belonged to the item table. Training on 2\,799\,860 targets took 52.66 minutes including validation. The selected epoch reached 0.063621 \ndcg{} and 0.251972 \recall{} on model validation.
 
+\subsection{Reference Rankings}
+\label{sec:reference-rankings}
+
+Table~\ref{tab:ranker-controls} compares the encoder with two simple references and an earlier training objective. All five rows used the same 100\,809 model validation targets from 806 listeners. The neural checkpoints were selected on this period, so the comparison describes the choice of baseline and provides no independent test of generalization.
+
+\begin{table}[htbp]
+\centering
+\caption[Reference Rankings on Model Validation]{Ranking Quality on Model Validation With the Same 244\,194 Candidates}
+\label{tab:ranker-controls}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+Ranking method & \ndcg{} & \recall{} \\
+\midrule
+Training popularity & 0.011261 & 0.056096 \\
+Latest track first, then popularity & 0.045342 & 0.082116 \\
+Untrained encoder & 0.042588 & 0.043002 \\
+Sampled binary cross-entropy & 0.045040 & 0.259560 \\
+Full cross-entropy (\ceMain{}) & 0.063621 & 0.251972 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+The latest track was the target in 4\,293 cases. The untrained encoder already ranked it first in all of them. The shared input and output embedding table made this initialization a poor proxy for a random ordering. The sampled binary objective achieved the highest \recall{} but its top-ten score fell slightly below that of the repetition rule. Full cross-entropy gave the highest \ndcg{}, the primary metric used to select the recommender.
+
 \subsection{Replay Checks}
 \label{sec:replay-checks}
 
@@ -109,6 +134,30 @@ Metric & Lag & $D(d)$ & 95\% interval \\
 \end{table}
 
 The result depended on the reference model. With a one-day lag, the mixture reached 0.044427 \ndcg{} and 0.223091 \recall{}. Relative to the recent branch alone, its \ndcg{} fell by 0.008032. The 95\% interval for this difference was $[-0.014685,-0.002226]$. In contrast, the gain in \recall{} was 0.041635, with interval $[0.030588,0.052855]$. The mixture retrieved more of the observed tracks in its top 100 but achieved a lower discounted gain in the first ten positions.
+
+Table~\ref{tab:rank-crossings} traces individual targets across the two cutoffs. The mixture moved 607 targets into the top ten and 779 out of it, a net loss of 172. At the top-100 cutoff, 1\,849 targets entered and 875 left, a net gain of 974. The largest inflow came from the 1\,582 targets that moved from outside the first 100 into ranks 11--100.
+
+\begin{table}[htbp]
+\centering
+\caption[Rank Changes After Adding a Delayed Long Branch]{Target Counts by Recent-Only Rank and Combined Rank With a One-Day Lag in the Long Branch}
+\label{tab:rank-crossings}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{Combined rank} & \\
+\cmidrule(lr){2-4}
+Recent-only rank & 1--10 & 11--100 & Beyond 100 & Total \\
+\midrule
+1--10 & 1\,186 & 592 & 187 & 1\,965 \\
+11--100 & 340 & 1\,252 & 688 & 2\,280 \\
+Beyond 100 & 267 & 1\,582 & 17\,300 & 19\,149 \\
+\midrule
+Total & 1\,793 & 3\,426 & 18\,175 & 23\,394 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+An additional breakdown classified the same targets by their relationship to the fresh 50-event window. Immediate repeats accounted for 415 targets, other tracks in the window for 4\,124 and tracks absent from the window for 18\,855. Their contributions to the one-day reduction in \ndcg{} loss were 0.001208, 0.002049 and 0.006445, respectively. Each contribution summed the paired differences in its group and divided by all 23\,394 targets. The three values therefore added to 0.009702 up to rounding.
 
 The calculation used 39\,077 distinct long prefixes, 20\,939 current prefixes for the short branch and 211\,772 distinct combinations of prefixes and target. Independent CPU and MPS runs agreed on the contribution to both metrics for all 257\,334 target--condition pairs. The full ranks differed for 1\,974 pairs by at most two positions. None of these differences changed the reported outcomes.
 

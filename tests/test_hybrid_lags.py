@@ -7,7 +7,7 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from replay_hybrid_lags import effects, fresh_weight, same_contributions, score, validation_rows
+from replay_hybrid_lags import effects, fresh_weight, one_day_breakdown, same_contributions, score, validation_rows
 from replay_hybrid_sasrec import naive_ranks
 from sasrec import SASRec
 
@@ -71,6 +71,21 @@ class HybridLagsTest(unittest.TestCase):
         self.assertFalse(same_contributions(np.array([1, 101]), np.array([101, 1])))
         self.assertFalse(same_contributions(np.array([100]), np.array([101])))
         self.assertTrue(same_contributions(np.array([20, 200]), np.array([25, 201])))
+
+    def test_rank_transitions_and_exclusive_history_groups(self):
+        long = np.array([[1, 1, 1, 1], [51, 101, 2, 1]])
+        hybrid = np.array([[1, 1, 1, 1], [11, 10, 100, 101]])
+        recent = np.array([10, 100, 101, 11])
+        windows = np.array([[2, 4], [3, 2], [4, 5], [5, 5]])
+        targets = np.array([4, 3, 9, 5])
+        conds = [{"unit": "fresh", "lag": 0}, {"unit": "seconds", "lag": 86400}]
+        result = one_day_breakdown(long, hybrid, recent, windows, targets, conds)
+        self.assertEqual(result["recent_rows_by_mixture_columns"], [[0, 1, 0], [1, 0, 1], [0, 1, 0]])
+        groups = list(result["ndcg_by_fresh_history"].values())
+        self.assertEqual([x["targets"] for x in groups], [2, 1, 1])
+        expected = effects(long, hybrid, recent, np.array([0, 0, 1, 1]), conds, 42)[1]
+        self.assertAlmostEqual(sum(x["contribution_to_loss_reduction"] for x in groups),
+                               expected["loss_reduction"]["ndcg@10"]["difference"])
 
 
 if __name__ == "__main__":

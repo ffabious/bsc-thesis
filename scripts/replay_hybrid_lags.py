@@ -102,6 +102,27 @@ def same_contributions(actual, expected):
             and np.array_equal(actual <= 100, expected <= 100))
 
 
+def one_day_breakdown(long, hybrid, recent, histories, targets, conditions):
+    """Track cutoff crossings and decompose the paired loss by fresh history."""
+    day, = (i for i, c in enumerate(conditions) if c["unit"] == "seconds" and c["lag"] == 86400)
+    if not (long.shape == hybrid.shape == (len(conditions), len(targets))
+            and recent.shape == targets.shape and histories.shape[0] == len(targets)):
+        raise ValueError("The breakdown requires aligned targets and model predictions")
+    bands = np.searchsorted([10, 100], np.stack([recent, hybrid[day]]))
+    transitions = np.bincount(3 * bands[0] + bands[1], minlength=9).reshape(3, 3)
+    last = histories[:, -1] == targets
+    seen = (histories == targets[:, None]).any(axis=1)
+    long_ndcg = terms(long[[0, day]])["ndcg@10"]
+    mix_ndcg = terms(hybrid[[0, day]])["ndcg@10"]
+    reduction = (long_ndcg[0] - long_ndcg[1]) - (mix_ndcg[0] - mix_ndcg[1])
+    strata = {}
+    for label, group in (("last", last), ("other_in_window", seen & ~last), ("outside_window", ~seen)):
+        strata[label] = {"targets": int(group.sum()),
+                         "contribution_to_loss_reduction": float(reduction[group].sum() / len(targets))}
+    return {"bands": ["1-10", "11-100", ">100"], "recent_rows_by_mixture_columns": transitions.tolist(),
+            "ndcg_by_fresh_history": strata}
+
+
 @torch.inference_mode()
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -181,6 +202,7 @@ def main():
         "bootstrap": {"unit": "user", "weighting": "event", "seed": cfg["seed"],
                       "draws": 2000, "interval": "pointwise 95% percentile"},
         "conditions": rows,
+        "one_day": one_day_breakdown(long, hybrid, recent, queries[refs[0]], targets, lag["conditions"]),
     }
     write(args.report, report)
     print(f"Verified {len(rows)} conditions on {len(targets)} paired targets. Report saved to {args.report}")

@@ -72,9 +72,10 @@
 \urlstyle{same}
 \usepackage{microtype}
 \usepackage[colorlinks=true,linkcolor=black,citecolor=black,urlcolor=black,filecolor=black]{hyperref}
+\input{metadata}
 \hypersetup{
-  pdftitle={A Study of Efficient User Representation Computation and Maintenance in Sequential Recommender Systems},
-  pdfauthor={Kirill Greshnov},
+  pdftitle={\thesisTitle},
+  pdfauthor={\thesisAuthor},
   pdfsubject={Bachelor's thesis, Innopolis University},
   pdfkeywords={sequential recommendation, user representation, cache refresh, SASRec, Yambda}
 }
@@ -120,7 +121,7 @@
 
 \usepackage{placeins} % for \FloatBarrier
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning}
+\usetikzlibrary{arrows.meta}
 \newcommand{\ndcg}{\mbox{NDCG@10}}
 \newcommand{\recall}{\mbox{Recall@100}}
 \newcommand{\ceLong}{\mbox{CE50}}
@@ -150,6 +151,12 @@
    \begin{flushleft}\raggedleft #1\end{flushleft}
 }
 
+\newcommand{\abstractheading}[2]{%
+  \chapter*{#1}
+  \markboth{#2}{#2}
+  \addcontentsline{toc}{chapter}{#2}
+}
+
 \begin{document}
 
 \IfFileExists{title.pdf}{\includepdf[pages=-]{title.pdf}}{\input{title-draft}}
@@ -157,6 +164,7 @@
   \setstretch{1.28}
   \tableofcontents
   \clearpage
+  \setstretch{1.10}
   \listoftables
   \begingroup
     \let\clearpage\relax
@@ -175,7 +183,7 @@
 \include{chapters/chapter6}
 
 \begingroup
-  \setstretch{1.22}
+  \setstretch{1.17}
   \AtNextBibliography{\raggedright}
   \printbibliography[heading=bibintoc,title={References}]
   \clearpage

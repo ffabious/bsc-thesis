@@ -479,7 +479,7 @@ function renderChapterFile(spec, matchedNotes, meta, citedKeys) {
   const bodyTex = markdownToLatex(combinedBody, { citedKeys }).trim();
 
   if (spec.mode === 'abstract') {
-    return `${header.join('\n')}\\chapter*{Abstract}\n\\markboth{Abstract}{Abstract}\n\\addcontentsline{toc}{chapter}{Abstract}\n\n${bodyTex}\n`;
+    return `${header.join('\n')}\\abstractheading{Abstract}{Abstract}\n\n\\begin{spacing}{1.3}\n${bodyTex}\n\\end{spacing}\n`;
   }
   if (spec.mode === 'appendix') {
     return `${header.join('\n')}\\appendix\n\n${bodyTex}\n`;

@@ -101,7 +101,7 @@ test('sync preserves LaTeX chapters and exports incoming notes separately', asyn
   assert.equal(await runSync(args), 0);
   assert.equal(fs.readFileSync(local, 'utf8'), body);
   assert.match(fs.readFileSync(preview, 'utf8'), /Incoming text/);
-  assert.match(fs.readFileSync(path.join(thesis, 'chapters/abstract.tex'), 'utf8'), /\\chapter\*\{Abstract\}/);
+  assert.match(fs.readFileSync(path.join(thesis, 'chapters/abstract.tex'), 'utf8'), /\\abstractheading\{Abstract\}\{Abstract\}/);
   assert.equal(fs.readFileSync(main, 'utf8'), '% \\include{chapters/chapter3}\n\\include{chapters/abstract}\n');
   assert.equal(await runSync([...args, '--check']), 0);
   fs.writeFileSync(local, 'Local text without marker');

@@ -35,10 +35,12 @@ For the secondary expected mixtures, the lower setting assigned a user to the fo
 \section{From Aggregate Results to Figures}
 \label{sec:replication-figures}
 
-Fig.~\ref{fig:history-lag} uses the validation estimates in \path{reports/experiments/hybrid-staleness/results.json}. The reference encoder, fixed short-branch weight and lagged input arrays are linked by checksums to the pilot. At every lag the calculation subtracts each model's fresh contribution for the same target before comparing the two losses.
+Table~\ref{tab:ranker-controls} combines the stored model validation logs with the two deterministic rankings in \path{reports/experiments/validation-baselines.json}. The script \path{scripts/diagnostics/validation_baselines.py} reads only the training and model validation event files.
+
+Fig.~\ref{fig:history-lag} uses the validation estimates in \path{reports/experiments/hybrid-staleness/results.json}. The reference encoder, fixed short-branch weight and lagged input arrays are linked by checksums to the pilot. For each target, the analysis compares the fresh and delayed contributions separately for each model and then subtracts the two losses. The rank transitions in Table~\ref{tab:rank-crossings} use the same target identifiers.
 
 Fig.~\ref{fig:frontier} uses the paired measurement records in \path{reports/experiments/final-user-holdout/}. The file \path{policies.csv} gives each policy's actual refresh fraction, sampled refresh fraction, mean time and ranking metrics. The file \path{serving-results.json} contains the three block means for every measured path. Finally, \path{primary-comparison.csv} reports the same quality contrasts under each cache design because only the serving cost changes. The two cost rows for a contrast are a single statistical comparison.
 
 The results in Table~\ref{tab:prefix-counts} use \path{reports/experiments/aligned-kv/results.json}. The first timing pass is recorded in \path{initial.json} in the same directory. The diagnostic uses only validation windows and refresh flags. It requires no target labels. The frozen model's source and array checksums distinguish it from the student used in the synthetic tests.
 
-Running \path{scripts/plot_thesis_results.py} in the replay environment regenerates both figures without opening event data. The \path{scripts/build-thesis.sh} script compiles the document from the included figures using pdfLaTeX, Biber and latexmk.
+Running \path{scripts/plot_thesis_results.py} in the replay environment regenerates both data plots without opening event data. The example in Fig.~\ref{fig:history-cutoff} is drawn directly in LaTeX. The \path{scripts/build-thesis.sh} script compiles the document from the included figures using pdfLaTeX, Biber and latexmk.

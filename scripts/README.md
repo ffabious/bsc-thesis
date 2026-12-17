@@ -39,6 +39,7 @@
 | `prepare_seed_pair.py` / `compare_seed_pairs.py` | Парный повтор CE50/student с новым seed: сохранённая random initialization, собственный frozen teacher, одинаковые события/каталог и сравнение с готовой парой seed42. Общие метрики, paired CI внутри seed, history/popularity срезы и validation curves; без test |
 | `diagnostics/sage_fd_check.py` | Самостоятельная численная диагностика опубликованного псевдокода SAGE; требует NumPy |
 | `diagnostics/measure_aligned_reuse.py` | Совпадающие префиксы CE1k на валидации. Полный пересчёт и повторное использование KV, проверка всех векторов, оценок для совпавших окон и списков рекомендаций |
+| `diagnostics/validation_baselines.py` | Контрольные ранжирования по популярности и последнему треку на тех же событиях валидации, что у CE1k. Выводит JSON для сравнения с сохранёнными метриками |
 | `diagnostics/check_kv_reuse.py` | CPU FP32 projected-KV prototype на frozen SASRec: fixed append, right-aligned append, eviction, one-layer control и полный rebuild;70 ожидаемых исходов без dataset events |
 | `diagnostics/audit_pilot_scale.py` | Проверка общей когорты и строго прошлых histories, естественные prefixes и сегменты качества 256/1k |
 | `diagnostics/audit_joint_repeats.py` | Локальные inference-абляции выбранных повторов joint-BCE моделей, tracing encoder и полный validation-контроль короткого контекста; без обучения |
