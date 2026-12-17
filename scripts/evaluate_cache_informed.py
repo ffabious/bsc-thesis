@@ -104,6 +104,8 @@ def select_ct(ranker, raw, policies, data, proof, lookup, base, rankers, output,
 
 def selected_names(selection):
     result = {"always", "never", "events_10", "hybrid_2_300"}
+    if selection.get("budget_rule"):
+        result.add(selection["budget_rule"])
     groups = [row["selection"] for row in selection["budgets"]]
     if selection.get("correction"):
         groups.append(selection["correction"])

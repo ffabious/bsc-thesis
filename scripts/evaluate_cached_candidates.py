@@ -71,9 +71,10 @@ def validate_subset(models, stats, long, recent, ids, alpha):
             "identical_top100_order": int((ordered == expected).all(axis=1).sum())}
 
 
-def time_paths(models, stats, stream, refs, refresh, mapping, long_vectors, lists, neighbors, alpha, split):
+def time_paths(models, stats, stream, refs, refresh, mapping, long_vectors, lists, neighbors, alpha, split,
+               with_moments=False, seed=None, methods=None):
     """Direct CPU B=1 measurements. Input arrays are in memory like the previous replay."""
-    rng = np.random.default_rng(SEED + split)
+    rng = np.random.default_rng(SEED + split if seed is None else seed)
     blocks, steps = 8, 128
     n = blocks * steps
     pool = np.flatnonzero(stream["split_idx"] == split)
@@ -92,7 +93,9 @@ def time_paths(models, stats, stream, refs, refresh, mapping, long_vectors, list
     # Only cache hits read the prepared entry. Refreshes always replace it before use.
     long_model, short_model = models["long"], models["recent"]
     w1, w2 = long_model.item.weight[2:], short_model.item.weight[2:]
-    methods = ["cached", *METHODS, "full_mixture", "fresh_long"]
+    methods = list(methods) if methods is not None else ["cached", *METHODS, "full_mixture", "fresh_long"]
+    if with_moments:
+        methods.append("full_moments")
     states = {name: (long_vectors[mapping[sample]], lists[mapping[sample]]) for name in methods}
     starts = {name: [] for name in methods}
 
@@ -104,11 +107,18 @@ def time_paths(models, stats, stream, refs, refresh, mapping, long_vectors, list
         if update:
             q = long_model(x[j:j+1])
             vectors[j] = q[0].numpy()
-            if name != "full_mixture":
+            if name not in ("full_mixture", "full_moments"):
                 cache[j] = canonical_topk(q @ w1.T)[0] + 2
         if name == "cached":
             return cache[j].copy()
         recent = short_model(x[j:j+1, -2:])
+        if name == "full_moments":
+            # Row centering subtracts the same constant from every track.
+            left = (1 - alpha) / float(stats["long"].scale(vectors[j:j+1])[1].item())
+            right = alpha / float(stats["recent"].scale(recent.numpy())[1].item())
+            scores = (left * torch.from_numpy(vectors[j:j+1])) @ w1.T
+            scores += (right * recent) @ w2.T
+            return canonical_topk(scores)[0] + 2
         if name == "full_mixture":
             s1 = normalize_scores(torch.from_numpy(vectors[j:j+1]) @ w1.T)
             s2 = normalize_scores(recent @ w2.T)

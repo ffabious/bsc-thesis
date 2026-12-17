@@ -28,6 +28,10 @@
 | `content_refresh_features.py` / `report_content_probe.py` |4 strict-past item cues из frozen ID table/train counts, scalar/matrix parity; CT-only MSE gate≥1% до replay. Не прошедший probe не выдаётся за проверку PV quality/cost |
 | `report_student_maintenance.py` | Сравнение student43/CE42 на100 политиках, CT-selected controllers и matched simple baselines; ожидание CT-выбранных смесей, paired CI, CSV и общий frontier |
 | `replay_hybrid_sasrec.py` / `plot_sasrec_hybrid.py` | Смесь cached long / fresh recent scores с per-query z-score, alpha на CT для каждой политики и frozen PV evaluation; endpoints, CPU oracle, проверяемый resume mixture grids, CSV и quality curves; test запрещён |
+| `transfer_cached_candidates.py` | Проверка переноса смеси CE1k и короткой ветви с фиксированным весом и тем же правилом обновления на PV. |
+| `compare_refresh_budgets.py` | Отдельный контроль с лучшим правилом под общим номинальным потолком 50 % на CT. |
+| `diagnostics/incremental_history.py` / `diagnostics/history_votes.cpp` | Сдвиг окна для голосов переходов, проверка полного порядка и времени на тех же входах. Нужен C++17. |
+| `select_independent_listeners.py` / `independent_listeners.py` / `evaluate_independent_listeners.py` | Отбор непересекающейся группы по train, проверка зафиксированного протокола и однократное итоговое сравнение новых методов. |
 | `history_candidates.py` / `evaluate_cache_ranker.py` | Отбор по истории и взвешенным переходам, заполнение списка из кэша, парное сравнение H10–H12 |
 | `cache_informed_controller.py` / `train_cache_informed_controller.py` / `evaluate_cache_informed.py` / `cache_workload.py` | Обучение контроллеров на CT для двух рекомендателей, решение по содержимому кэша и измерение полного пути обработки на CPU |
 | `cache_ranker.py` / `train_cache_ranker.py` / `diagnostics/audit_cache_ranker.py` | Малый ранжировщик поверх готовых списков CE1k. Обучение на CT, независимое восстановление прослушиваний, переходов и выдачи |

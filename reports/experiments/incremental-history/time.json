@@ -1,0 +1,95 @@
+{
+  "requests": 113258,
+  "active_users": 824,
+  "split": "policy_valid",
+  "source_sha256": "8ebc1d2af30e8fde69aa09c6a74e4e9b7e9788aa607873ca8e86641f1a2a7edc",
+  "ranking_sha256": "b991c2ee6daeb4ab2e4c55890a10628838a930271b5170b1ecd1e0862988bd89",
+  "replay_sha256": "1455d1a4ffa0c532a706b4273ecdcb03d61c81dc85975a0d570ca2aa93e6d5ed",
+  "seed": 42,
+  "platform": "arm64",
+  "retrieval": {
+    "rebuild": {
+      "mean_ms": 0.00604678547210793,
+      "blocks": 443,
+      "state": {
+        "rebuilds": 113258,
+        "incremental": 0,
+        "tie_rebuilds": 0,
+        "active_entries_sum": 56994440,
+        "largest_active_state": 744,
+        "entry_bytes": 32,
+        "state_object_bytes": 232,
+        "final_allocated_bytes_active_users": 0,
+        "canonical_rescores": 0
+      }
+    },
+    "canonical_ties": {
+      "mean_ms": 0.0067886403432870085,
+      "blocks": 443,
+      "state": {
+        "rebuilds": 834,
+        "incremental": 112424,
+        "tie_rebuilds": 0,
+        "active_entries_sum": 56994440,
+        "largest_active_state": 744,
+        "entry_bytes": 32,
+        "state_object_bytes": 232,
+        "final_allocated_bytes_active_users": 23767744,
+        "canonical_rescores": 6608516
+      }
+    }
+  },
+  "complete": {
+    "rebuild": {
+      "mean_ms": 0.1027517537745678,
+      "blocks": 443,
+      "state": {
+        "rebuilds": 113258,
+        "incremental": 0,
+        "tie_rebuilds": 0,
+        "active_entries_sum": 56994440,
+        "largest_active_state": 744,
+        "entry_bytes": 32,
+        "state_object_bytes": 232,
+        "final_allocated_bytes_active_users": 0,
+        "canonical_rescores": 0
+      },
+      "versus_original": {
+        "different_order": 0,
+        "different_top10": 0,
+        "different_membership": 0
+      },
+      "versus_rebuild": {
+        "different_order": 0,
+        "different_top10": 0,
+        "different_membership": 0
+      }
+    },
+    "canonical_ties": {
+      "mean_ms": 0.10336418884317222,
+      "blocks": 443,
+      "state": {
+        "rebuilds": 834,
+        "incremental": 112424,
+        "tie_rebuilds": 0,
+        "active_entries_sum": 56994440,
+        "largest_active_state": 744,
+        "entry_bytes": 32,
+        "state_object_bytes": 232,
+        "final_allocated_bytes_active_users": 23767744,
+        "canonical_rescores": 6608516
+      },
+      "versus_original": {
+        "different_order": 0,
+        "different_top10": 0,
+        "different_membership": 0
+      },
+      "versus_rebuild": {
+        "different_order": 0,
+        "different_top10": 0,
+        "different_membership": 0
+      }
+    }
+  },
+  "process_peak_rss_mib": 1431.53125
+}
