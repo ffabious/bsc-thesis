@@ -5,7 +5,7 @@
 
 This thesis has examined when a music recommender benefits from recomputing a listener's representation and which past observations remain useful on a cache hit.
 
-In the 256-user pilot, a one-day delay reduced \ndcg{} by 51.5\% for the long encoder and by 29.6\% with a fresh encoder of the latest two plays. At that delay, the short branch alone achieved better top-ten ranking, while the mixture retrieved more targets in the first hundred.
+In the 256-user pilot, a one-day delay reduced \ndcg{} by 51.5\% for the long encoder and by 29.6\% with a fresh encoder of the latest two plays. The short branch preserved information but required new scores at every request. In a separate replay, reducing long-branch calls by 66.3\% saved only 7.2\% of total processing time.
 
 In cohort~A, refreshing after two new events or five minutes retained 99.4\% of the fresh \ndcg{} point estimate. It required 59.7\% of fresh processing time with list reuse and 87.2\% with catalog rescoring. Recall declined in both cases. Direct reuse of attention states changed the rolling-window encoder output. Reusing only unchanged prefixes preserved the measured ranking cutoffs but saved no time.
 

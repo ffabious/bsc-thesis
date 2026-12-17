@@ -80,7 +80,7 @@ The two-branch model ranked the next positive listen more accurately than either
 
 \begin{table}[htbp]
 \centering
-\caption[Fresh Pilot Models and Processing Time]{Fresh Predictions on 23\,394 Validation Targets and Median Processing Time per Request}
+\caption[Fresh Pilot Models and Processing Time]{Fresh Pilot Rankings and Median Time per Request on Validation}
 \label{tab:fresh-models}
 \small
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
@@ -114,7 +114,7 @@ Withholding the latest timestamp group reduced long-only \ndcg{} by 21.5\% and c
 
 \begin{table}[htbp]
 \centering
-\caption[Reduction in Loss With a Fresh Short Branch]{Reduction in Absolute Ranking Loss From the Fresh Short Branch on Policy Validation}
+\caption[Reduction in Loss With a Fresh Short Branch]{Reduction in Ranking Loss With Two Fresh Plays on Validation}
 \label{tab:mitigation}
 \small
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrr@{}}
@@ -140,7 +140,7 @@ Table~\ref{tab:rank-crossings} traces individual targets across the two cutoffs.
 
 \begin{table}[htbp]
 \centering
-\caption[Rank Changes After Adding a Delayed Long Branch]{Target Counts by Recent-Only Rank and Combined Rank With a One-Day Lag in the Long Branch}
+\caption[Rank Changes After Adding a Delayed Long Branch]{Target Ranks With and Without the Long Branch at a One-Day Lag}
 \label{tab:rank-crossings}
 \small
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
@@ -255,6 +255,7 @@ Fig.~\ref{fig:frontier} shows how the cost of scoring changed the observed front
 
 The 64-component vector occupied 256 bytes per user in single precision. A list of 100 eight-byte indices added 800 bytes, bringing the payload to 1\,056 bytes per user. Both figures excluded the listening history, cache keys, timestamps and allocator overhead. The benchmark process reached a peak resident size of 1\,595\,MiB, which included the model, arrays and runtime.
 
+\FloatBarrier
 \section{Refresh Decisions Based on Age and Activity}
 \label{sec:controller-results}
 
@@ -369,7 +370,7 @@ Fig.~\ref{fig:controller-effects} shows how the comparison changes with the refe
 \label{fig:controller-effects}
 \end{figure}
 
-The remaining two primary comparisons changed the recommender. With every list fresh, the history ranker exceeded \ceMain{} by 0.063981 \ndcg{}, with a 98.75\% interval of $[0.053820,0.074680]$. Learned reranking of the expanded ten-event cache improved on the unmodified cache by 0.035469, with a 98.75\% interval of $[0.029866,0.041789]$. The latter gain came with a 40.7\% increase in mean time, from 0.2647 to 0.3722\,ms.
+The remaining two primary comparisons changed the recommender. With every list fresh, the history ranker exceeded \ceMain{} by 0.063981 \ndcg{}, with a 98.75\% interval of $[0.053820,0.074680]$. Learned reranking of the expanded ten-event cache improved on the unmodified cache by 0.035469, with a 98.75\% interval of $[0.029866,0.041789]$. The latter gain came with a 40.7\% increase in mean time, from 0.2647 to 0.3722\,ms. Against the expected mixture of simple policies at 0.3768\,ms on the same cohort, the reranker's advantage was 0.034772. Appendix~\ref{app:reproduction} describes the development checks required before testing these variants.
 
 The fresh history ranker recovered every target present in its current window. These repeats accounted for 26\,786 of 161\,963 targets, or 16.54\%, and 95.66\% of its total \ndcg{} advantage over fresh \ceMain{}. Outside the window, the history ranker obtained 0.010696 \ndcg{} against 0.007369 for \ceMain{}, but only 0.059515 \recall{} against 0.093729. This loss of coverage motivated the personal memory experiment.
 
@@ -429,7 +430,7 @@ The second implementation checked for identical prefixes in successive windows o
 
 \begin{table}[htbp]
 \centering
-\caption[Reuse Opportunities in the Validation Stream]{Aligned Prefixes at Subsequent Refreshes and Their Share of Nonpadding Positions}
+\caption[Reuse Opportunities in the Validation Stream]{Aligned Prefixes and Reusable Positions After Initialization}
 \label{tab:prefix-counts}
 \small
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
@@ -500,7 +501,7 @@ The controller refreshed 66\,958 times, or on 29.14\% of requests, compared with
 
 \begin{table}[!htbp]
 \centering
-\caption[Primary Comparisons for Personal Memory]{Differences From the Fresh History Ranker Without Additional Memory on Cohort C}
+\caption[Primary Comparisons for Personal Memory]{Differences From Fresh Ranking Without Memory on Cohort C}
 \label{tab:memory-contrasts}
 \small
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrr@{}}
@@ -606,3 +607,12 @@ The selective rule called the network on 41.77\% of requests and reduced mean pr
 A retrospective control chose the network independently of context with each listener's observed frequency of neural calls. Its expected score is a weighted mean of both branches' contributions because they leave the same personal state for the next request.
 
 The two primary \ndcg{} differences were 0.005436 over direct ranking alone and 0.003536 over the expected mixture. Their 97.5\% intervals from 10\,000 paired user resamples were $[0.003825,0.007391]$ and $[0.002524,0.004619]$. For targets without an available personal successor, the network improved \ndcg{} from 0.016952 to 0.030514. Where a successor was available, the two branches differed by less than 0.00002. The selective rule recovered some top-ten hits on previously unobserved tracks, reaching 0.012216 \ndcg{} in that group compared with 0.014312 for the fresh neural ranker.
+
+\section{Refreshing the Long Branch of a Fixed Mixture}
+\label{sec:dual-refresh}
+
+The pilot in Section~\ref{sec:fixed-mixture} allowed different schedules to use different weights. A separate development check kept the short-branch weight at 0.4 throughout. Here a cache hit preserved only the long vector for scoring. The service still encoded the latest two plays and recomputed the combined scores over 114\,125 tracks. Table~\ref{tab:dual-refresh} in Appendix~\ref{app:reproduction} gives all six schedules and their measured costs.
+
+The primary comparisons used the matched three-request blocks from Section~\ref{sec:matched-timing}. Including initialization, each of the three constrained rules made 10\,037 long-branch updates on 29\,679 requests. The 23\,172 eligible plays came from 207 listeners. The extended controller reached 0.059837 \ndcg{} compared with 0.058565 for the fixed second position and 0.059349 for the age and activity controller. The differences were 0.001272 and 0.000488. Their 97.5\% intervals from 10\,000 paired listener resamples were $[-0.000143,0.002769]$ and $[-0.000867,0.001895]$. Neither comparison established a clear advantage.
+
+Across all 29\,914 requests, including incomplete blocks, the extended controller reduced the number of long-branch calls by 66.3\% relative to constant recomputation. Mean time fell by only 7.2\%, from 4.9323 to 4.5768\,ms. On 19\,680 of the 19\,824 cache hits the ordered top 100 differed from the list at the last long-branch update. A saved vector could therefore remain useful even when its associated list no longer represented the current mixture.

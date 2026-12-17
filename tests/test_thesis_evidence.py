@@ -143,6 +143,24 @@ class ThesisEvidenceTest(unittest.TestCase):
                          decimal(cost["mean_ms"]), decimal(cost["p95_ms"])])
         self.check_rows("selective-ranking", rows)
 
+    def test_long_branch_schedules_hold_the_mixture_fixed(self):
+        trial = record("fixed-mixture-schedules/policy-valid")
+        previous = record("sasrec-256-hybrid-ce/selection")
+        always, = [r for r in previous["policies"] if r["name"] == "always"]
+        self.assertEqual(trial["alpha"], always["alpha"])
+        self.assertEqual(trial["split"], "policy_valid")
+        schedules = ["always", "never", "hybrid_2_300", "fixed", "age", "all"]
+        rows = []
+        for key in schedules:
+            path = trial["paths"][key]
+            self.assertEqual(trial["verification"][key]["verified_actions"], trial["requests"])
+            rows.append([path["time"]["refreshes"], *metrics(path["all"]),
+                         decimal(path["time"]["mean_ms"], 4), decimal(path["time"]["p95_ms"], 4)])
+        self.check_rows("dual-refresh", rows)
+        expected = trial["users"] + (trial["matched_requests"] - trial["users"])//3
+        for key in schedules[-3:]:
+            self.assertEqual(trial["paths"][key]["matched_updates"], expected)
+
     def test_separate_cohorts(self):
         expected = []
         for key in ("final-user-holdout/data-preparation", "independent-listeners/coverage", "memory-transfer/coverage"):

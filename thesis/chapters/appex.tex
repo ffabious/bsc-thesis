@@ -53,6 +53,50 @@ The later controller grid added probabilities 0.40, 0.60, 0.70, 0.80 and 0.85. F
 
 For the matched three-request blocks, the full and masked networks used seed 42. The additional paired runs used 7, 17, 73 and 137. Each run selected a separate threshold on CT. The cyclic shift analysis included each possible starting interval exactly once per listener, even when two shifts gave the same sequence of ages.
 
+\section{Eligibility for the Later Comparisons}
+\label{sec:replication-gates}
+
+The protocol for cohort~B reserved four primary comparisons. The learned reranker of the ten-event cache could enter this family only after a positive lower bound for its paired 95\% \ndcg{} interval against the simple rule selected on CT. If the measured cost on PV exceeded that rule's cost by more than 5\%, the reranker also had to beat both simple rules bracketing its cost, with positive lower bounds. The measured times on PV were 0.3382\,ms for reranking and 0.2340\,ms for returning the ten-event cache. The intervals against the ten-event and four-event rules had lower bounds of 0.059458 and 0.055536. The reranker therefore qualified through the second condition. The restricted two-encoder mixture entered only as a secondary comparison after its interval against the ten-event cache had a positive lower bound on PV.
+
+The follow-up checks of protected positions and direct personal ranking used development data. In particular, the plan for direct ranking required an improvement over the fresh history ranker with 512 entries in at least one of the two main metrics, with a positive lower bound and lower mean time, before considering another independent test. Neither direct rule using a personal successor met the quality condition. The selective rule in Section~\ref{sec:selective-ranker} was a subsequent exploratory analysis.
+
+\section{Schedules for the Two-Encoder Pilot}
+\label{sec:replication-dual}
+
+The earlier pilot selected a short-branch weight separately for each refresh rule. The weight was 0.4 for constant recomputation and 0.7 for updating the long branch only at initialization. A direct comparison under those settings changes both the schedule and the scoring function. The additional replay in Section~\ref{sec:dual-refresh} fixed the weight at 0.4 for every request and every rule.
+
+Only the two controllers required fitting. The archived training ranks for the 100 original schedules supplied 389\,484 distinct request--state pairs during fitting and 104\,324 during early stopping. Both controllers used an 18-input network with 32 units in each of two hidden layers. The age and activity version set the last ten inputs to zero. On the final four days of CT, each constrained schedule made 6\,073 updates over 17\,825 requests in complete blocks and initializations. The best constant position was the second request in each block. The reduced and extended controllers selected thresholds at the 25th and 70th percentiles, respectively.
+
+The replay used the same blocks of three requests as in Section~\ref{sec:matched-timing}. The extended controller could inspect the list produced at the last long-branch refresh. On a hit, the scoring function still used both embedding tables and the current short representation. The old list supplied decision features only. The timing included decisions and all the computations needed to return 100 identifiers. Each of the six policies processed the entire PV stream on four CPU threads. The order of the policies was randomized in blocks of 256 requests after a separate 64-request warm-up.
+
+
+\begin{table}[!htbp]
+\centering
+\caption[Fixed-Weight Schedules for the Pilot Mixture]{Quality and CPU Time for the Two-Encoder Pilot With a Fixed Weight of 0.4 on the Fresh Short Branch}
+\label{tab:dual-refresh}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Long branch & Updates & \ndcg{} & \recall{} & Mean (ms) & p95 (ms) \\
+\midrule
+Always & 29\,914 & 0.063086 & 0.259853 & 4.9323 & 6.0617 \\
+Initial only & 216 & 0.042447 & 0.211764 & 4.2793 & 5.4170 \\
+$\mathrm{OR}(2,5\,\mathrm{min})$ & 17\,930 & 0.061266 & 0.259041 & 4.6811 & 5.8765 \\
+\midrule
+Second request & 10\,118 & 0.058355 & 0.258699 & 4.4822 & 5.6559 \\
+Age and activity & 10\,162 & 0.059121 & 0.258485 & 4.5492 & 5.7747 \\
+Extended & 10\,090 & 0.059654 & 0.256476 & 4.5768 & 5.7688 \\
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\begin{minipage}{.96\linewidth}
+\footnotesize\singlespacing
+Quality covers 23\,394 targets and timing covers 29\,914 requests. The last three rows include incomplete final blocks. The matched-count analysis in Section~\ref{sec:dual-refresh} excludes these blocks.
+\end{minipage}
+\end{table}
+
+\FloatBarrier
 \section{From Aggregate Results to Figures}
 \label{sec:replication-figures}
 

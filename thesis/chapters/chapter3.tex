@@ -69,7 +69,7 @@ The recommender could use each new listener's earlier history. A track in the br
 
 The encoder follows the causal self-attention design of SASRec \cite{P011_SASRec}. The term \emph{long history} denotes the most recent 50 retained listens, in contrast to the two listens used by the short branch. The model has no permanent user identifier embedding. A listener with a known sequence can therefore receive predictions even if the listener was absent from training.
 
-For a history $H$, let $W_k(H)$ be its suffix of at most $k$ events. Let $f_\theta$ return the final position of the encoded window, $e_i$ denote the learned embedding of track $i$, and $\mathcal{I}$ the training catalog. The score for item $i$ and the training loss for a target $y$ are
+Let $W_k(H)$ contain the last $k$ events of history $H$, or all events if the history is shorter. The encoder $f_\theta$ returns the final output vector. For an item embedding $e_i$, catalog $\mathcal{I}$ and target $y$, the score and loss are
 \begin{align}
   s_i(H) &= e_i^\top f_\theta(W_{50}(H)), \label{eq:score}\\
   \ell(H,y) &= \log\!\left(\sum_{i\in\mathcal{I}}\exp s_i(H)\right)-s_y(H).
@@ -119,7 +119,7 @@ Activity strata use the number of listens in the preceding 24 hours, excluding t
 \subsection{A Cache for Each Policy}
 \label{sec:policy-cache}
 
-Each policy starts a period with an empty cache and a populated listening history. Its first request for a user always triggers a refresh. On later requests, let $c$ be the time of its most recent refresh for that user and $n(t)$ the number of retained events strictly before time $t$. The policy observes the elapsed time $t-c$ and the number of unencoded events $n(t)-n(c)$. This count includes the group observed immediately after the decision at $c$.
+Each policy starts a replay period with an empty cache and a populated listening history. Its first request for a user always triggers a refresh. On later requests, let $c$ be the time of its most recent refresh for that user and $n(t)$ the number of retained events strictly before time $t$. The policy observes the elapsed time $t-c$ and the number of unencoded events $n(t)-n(c)$. This count includes the group observed immediately after the decision at $c$.
 
 A time rule refreshes when $t-c\geq T$. An event rule refreshes when $n(t)-n(c)\geq K$. The combined rule, denoted by $\mathrm{OR}(K,T)$, refreshes when either condition holds. The other two policies refresh on every request or retain the initial representation throughout the period. Together with the threshold choices in Appendix~\ref{app:reproduction}, these definitions give 106 simple policies.
 
@@ -131,6 +131,7 @@ Fig.~\ref{fig:history-cutoff} illustrates the distinction. A listener with an ex
 \caption[Fixed Lag and On-Request Refresh]{History available at minute eight under two five-minute conditions. Filled circles denote visible plays, outlined circles denote withheld plays, and $D$ is the current target. Earlier history is common to both conditions.}
 \label{fig:history-cutoff}
 \end{figure}
+\FloatBarrier
 
 \subsection{Learning the Benefit of a Refresh}
 \label{sec:controller-design}

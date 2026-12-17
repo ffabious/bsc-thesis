@@ -93,6 +93,10 @@
 % \setcounter{secnumdepth}{4}
 \counterwithout{table}{chapter}
 \renewcommand{\thetable}{\Roman{table}}
+\makeatletter
+% Leave enough space for Roman table numbers in the appendices.
+\renewcommand*\l@table{\@dottedtocline{1}{1.5em}{3.1em}}
+\makeatother
 \captionsetup[table]{labelfont={normalfont}, name={TABLE}, labelsep={newline}, justification=centering}
 \setlength{\parindent}{2em}
 \DeclareCaptionLabelSeparator{figSep}{.\quad}
@@ -181,7 +185,7 @@
 
 \begingroup
   \setstretch{1.17}
-  \AtNextBibliography{\raggedright}
+  \AtNextBibliography{\raggedright\interlinepenalty=10000}
   \printbibliography[heading=bibintoc,title={References}]
   \clearpage
 \endgroup
