@@ -1,0 +1,82 @@
+{
+  "freeze_commit": "f10ae7365db7d67a1442e2963dc843ecd933760f",
+  "periods": [
+    {
+      "split": "train",
+      "start": 0,
+      "end": 22371205
+    },
+    {
+      "split": "model_valid",
+      "start": 22371205,
+      "end": 22976005
+    },
+    {
+      "split": "controller_train",
+      "start": 22976005,
+      "end": 24185605
+    },
+    {
+      "split": "policy_valid",
+      "start": 24185605,
+      "end": 24790405
+    },
+    {
+      "split": "test",
+      "start": 24790405,
+      "end": 26000005
+    }
+  ],
+  "files": {
+    "events/train.parquet": "cb2df58b820d3eb16366b52210fa42211cbb19a7377d7868176951320e996680",
+    "events/model_valid.parquet": "04fbfb5354e0c9e3d224dd6312460665fd3f95db2dcdcad5ab4ef26ea8623b23",
+    "events/controller_train.parquet": "e321e37cdb0d74c04ad7eaf12b72252f4aa6b0eec5381a1b12b16196c7b550dc",
+    "events/policy_valid.parquet": "8e3e35a854c53702ea3545fa743a5e401c2d930160736471f86b5c4fbaefb096",
+    "events/test.parquet": "f223a6e669d7fa5bf42c2743c04170490f41ec67ae6923ad4c2f19b0b29378cf"
+  },
+  "coverage": {
+    "train": {
+      "listens": 4506343,
+      "users": 1024,
+      "unknown_items": 371263,
+      "positives_with_past": 2794962,
+      "targets": 2583260,
+      "positive_users": 1020
+    },
+    "model_valid": {
+      "listens": 154572,
+      "users": 810,
+      "unknown_items": 12538,
+      "positives_with_past": 97408,
+      "targets": 89589,
+      "positive_users": 795
+    },
+    "controller_train": {
+      "listens": 301812,
+      "users": 898,
+      "unknown_items": 23421,
+      "positives_with_past": 187078,
+      "targets": 172749,
+      "positive_users": 883
+    },
+    "policy_valid": {
+      "listens": 143030,
+      "users": 840,
+      "unknown_items": 11471,
+      "positives_with_past": 89818,
+      "targets": 82513,
+      "positive_users": 822
+    },
+    "test": {
+      "listens": 279722,
+      "users": 1011,
+      "unknown_items": 23983,
+      "positives_with_past": 177657,
+      "targets": 161963,
+      "positive_users": 975
+    }
+  },
+  "selected_users": 1024,
+  "candidate_items": 244194,
+  "protocol_sha256": "59f2e8e0da07ea324d4d90fc0bc5a527e29cdf8728fe2486af622a7937d80e1c"
+}
